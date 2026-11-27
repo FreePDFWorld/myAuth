@@ -5,6 +5,8 @@
   "version": "1.0.0",
   "default_locale": "en",
   "description": "__MSG_extDesc__",
+  "homepage_url": "https://github.com/FreePDFWorld/myAuth",
+  "offline_enabled": true,
   "icons": {
     "16": "images/icon16.png",
     "48": "images/icon48.png",

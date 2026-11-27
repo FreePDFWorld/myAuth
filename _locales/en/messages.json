@@ -8,8 +8,8 @@
     "description": "Extension Short Name."
   },
   "extDesc": {
-    "message": "myAuth generates and securely syncs two-factor authentication codes in your browser.",
-    "description": "Extension Description."
+    "message": "Two-factor authenticator (2FA) with local-first privacy, QR scanning, Android backup import, and encrypted Google Drive sync.",
+    "description": "Extension Description (max 132 chars for Chrome Web Store)."
   },
   "added": {
     "message": " has been added.",
@@ -126,7 +126,7 @@
     "message": "This will delete all local OTP data and completely reset myAuth on this browser. Unsynced local entries cannot be recovered."
   },
   "security_warning": {
-    "message": "This password encrypts your local vault. No one can recover your secrets if you forget it.",
+    "message": "This password encrypts your local vault on-device. Lost passwords cannot be recovered.",
     "description": "Passphrase Warning."
   },
   "update": {
@@ -433,40 +433,40 @@
     "message": "Required for core myAuth functionality and cannot be revoked."
   },
   "permission_active_tab": {
-    "message": "Reads active tab URL and captures visible area when scanning QR codes."
+    "message": "Reads the active tab domain to match accounts and captures the visible screen only when scanning a QR code."
   },
   "permission_storage": {
-    "message": "Stores your local or encrypted vault data inside browser storage."
+    "message": "Stores your local and encrypted vault data securely inside browser extension storage."
   },
   "permission_alarms": {
-    "message": "Runs periodic background sync and auto-lock timers."
+    "message": "Runs periodic background Google Drive sync checks and vault auto-lock timers."
   },
   "permission_scripting": {
-    "message": "Injects QR capture overlay and autofill helper into the current page."
+    "message": "Injects the on-demand QR scanner overlay and optional inline 2FA autofill helper into pages."
   },
   "permission_clipboard_write": {
-    "message": "Copies selected OTP codes cleanly to your clipboard."
+    "message": "Optional permission to copy selected OTP codes to your clipboard."
   },
   "permission_context_menus": {
-    "message": "Adds myAuth to the right-click context menu."
+    "message": "Optional permission adding a myAuth shortcut to the right-click context menu."
   },
   "permission_sync_clock": {
-    "message": "Fetches HTTP Date header from Google to correct skewed local system clocks."
+    "message": "Optional permission reading the HTTP Date header from google.com to correct local system clock drift."
   },
   "permission_inline_autofill": {
-    "message": "Shows one-click inline 2FA autofill badges directly inside website verification inputs."
+    "message": "Optional permission showing one-click inline 2FA autofill badges inside website verification fields."
   },
   "permission_identity": {
-    "message": "Connects your Google account when using zero-trust Google Drive AppData sync."
+    "message": "Authorizes OAuth access to your private Google Drive AppData folder when you sign in to sync."
   },
   "permission_side_panel": {
-    "message": "Allows docking myAuth in the browser Side Panel."
+    "message": "Allows docking myAuth in the browser Side Panel across Chrome, Edge, and Chromium browsers."
   },
   "permission_google_apis": {
-    "message": "Communicates with Google Drive AppData and OAuth endpoints when syncing your encrypted vault."
+    "message": "Communicates strictly with Google Drive AppData and Google OAuth endpoints for encrypted sync and token revocation."
   },
   "permission_all_urls": {
-    "message": "Allows capturing QR codes from any browser tab when scanning from the Side Panel or Popup."
+    "message": "Optional permission allowing QR code capture on any active tab when scanning from the Side Panel or Popup."
   },
   "permission_unknown_permission": {
     "message": "Extension permission."

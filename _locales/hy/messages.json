@@ -8,8 +8,8 @@
     "description": "Extension Short Name."
   },
   "extDesc": {
-    "message": "myAuth generates and securely syncs two-factor authentication codes in your browser.",
-    "description": "Extension Description."
+    "message": "Two-factor authenticator (2FA) with local-first privacy, QR scanning, Android backup import, and encrypted Google Drive sync.",
+    "description": "Extension Description (max 132 chars for Chrome Web Store)."
   },
   "added": {
     "message": " հաշիվը հաջողությամբ ավելացվել է։",
@@ -123,7 +123,7 @@
     "message": "Reset myAuth"
   },
   "delete_all_warning": {
-    "message": "Այս գործողության արդյունքում վերջնականապես կջնջվեն Ձեր բոլոր տվյալները և «Authenticator»-ի կարգավորումները։ Զրոյացում կատարելուց առաջ խորհուրդ է տրվում կատարել կրկնօրինակում։"
+    "message": "Այս գործողության արդյունքում վերջնականապես կջնջվեն Ձեր բոլոր տվյալները և «myAuth»-ի կարգավորումները։ Զրոյացում կատարելուց առաջ խորհուրդ է տրվում կատարել կրկնօրինակում։"
   },
   "security_warning": {
     "message": "Այս գաղտնաբառը կօգտագործվի Ձեր բոլոր հաշիվները կոդավորելու համար։ Ոչ ոք Ձեզ չի կարող օգնել, եթե հանկարծ մոռանաք այն։",
@@ -157,14 +157,6 @@
     "message": "Հետադարձ Կապ",
     "description": "Feedback."
   },
-  "translate": {
-    "message": "Թարգմանել",
-    "description": "Translate."
-  },
-  "source": {
-    "message": "Ելակետային Կոդ",
-    "description": "Source Code."
-  },
   "passphrase_info": {
     "message": "Մուտքագրեք գաղտնաբառը՝ հաշվի տվյալները ապակոդավորելու համար։",
     "description": "Passphrase Info"
@@ -173,17 +165,9 @@
     "message": "Համաժամեցնել Google-ից",
     "description": "Sync Clock"
   },
-  "remember_phrase": {
-    "message": "Հիշել գաղտնաբառերը",
-    "description": "Remember Passphrase"
-  },
   "clock_too_far_off": {
     "message": "Զգուշացում՝ Ձեր լոկալ ժամացույցը չափազանց սխալ է։ Խնդրում ենք ուղղել այն՝ շարունակելուց առաջ։",
     "description": "Local Time is Too Far Off"
-  },
-  "remind_backup": {
-    "message": "Հիշեցում՝ կատարե՛ք կրկնօրինակում, քանի դեռ ուշ չէ։",
-    "description": "Remind Backup"
   },
   "capture_failed": {
     "message": "Գրանցումը ձախողվեց։ Վերաբեռնեք էջը և կրկին փորձեք։",
@@ -253,10 +237,6 @@
     "message": "Ցույց տալ ամբողջը",
     "description": "Show all entries."
   },
-  "dropbox_risk": {
-    "message": "Զգուշացում՝ Կրկնօրինակումները չեն գաղտնագրվում։",
-    "description": "Backup risk warning."
-  },
   "import_error_password": {
     "message": "Կրկնօրինակումներ ներմուծելու համար անհրաժեշտ է մուտքագրել ճիշտ գաղտնաբառը։",
     "description": "Error password warning when import backups."
@@ -285,21 +265,9 @@
     "message": "Կողպել",
     "description": "Lock accounts"
   },
-  "edit": {
-    "message": "Փոփոխել",
-    "description": "Edit"
-  },
-  "manual_dropbox": {
-    "message": "Ինքնուրույն Կրկնօրինակում",
-    "description": "Manual backup"
-  },
   "use_autofill": {
     "message": "Ավտոմուտքագրում",
     "description": "Use Autofill"
-  },
-  "use_high_contrast": {
-    "message": "Բարձր Կոնտրաստ",
-    "description": "Use High Contrast"
   },
   "theme": {
     "message": "Գեղատեսք",
@@ -313,54 +281,49 @@
     "message": "Գիշերային",
     "description": "Dark theme"
   },
-  "theme_simple": {
-    "message": "Հասարակ",
-    "description": "Simple theme"
-  },
-  "theme_compact": {
-    "message": "Կոմպակտ",
-    "description": "Compact theme"
-  },
   "theme_high_contrast": {
     "message": "Բարձր Կոնտրաստ",
     "description": "High Contrast theme"
-  },
-  "theme_flat": {
-    "message": "Հարթ",
-    "description": "Flat theme"
-  },
-  "storage_sync_info": {
-    "message": "Ավտոկրկնօրինակեք Ձեր տվյալները՝ հիշողության ծառայություններում։",
-    "description": "3rd party backup info"
-  },
-  "browser_sync": {
-    "message": "Կայքզննարկիչի Համաժամեցում",
-    "description": "Storage location"
   },
   "sign_in": {
     "message": "Մուտք",
     "description": "Sign in to 3rd party storage services"
   },
-  "sign_in_business": {
-    "message": "Մուտք (Բիզնես)",
-    "description": "Sign in to 3rd party storage services"
-  },
-  "onedrive_business_perms": {
-    "message": "Ի՞նչու են «բիզնես» հաշիվները պահանջում առավել թույլտվություններ։"
+  "create_account": {
+    "message": "Create account",
+    "description": "Create account"
   },
   "log_out": {
     "message": "Անջատել",
     "description": "Sign out of 3rd party storage services"
   },
-  "token_revoked": {
-    "message": "Չհաջողվեց կապ հաստատել «$SERVICE$»-ի հետ։ Փորձեք կրկին մուտք գործել։",
-    "description": "Error authenticating to backup service. $SERVICE$ will be replaced with a proper noun (E.g.: 'Google Drive' or 'Dropbox')",
-    "placeholders": {
-      "service": {
-        "content": "$1",
-        "example": "Google Drive"
-      }
-    }
+  "account_sync": {
+    "message": "myAuth Account & Sync",
+    "description": "Account & Sync menu title"
+  },
+  "sync_now": {
+    "message": "Sync now",
+    "description": "Trigger sync"
+  },
+  "status_synced": {
+    "message": "Synced",
+    "description": "Vault is synced"
+  },
+  "status_syncing": {
+    "message": "Syncing...",
+    "description": "Vault is syncing"
+  },
+  "status_local_only": {
+    "message": "Local only",
+    "description": "Vault is stored locally only"
+  },
+  "status_offline": {
+    "message": "Offline",
+    "description": "Sync server unreachable"
+  },
+  "status_locked": {
+    "message": "Locked",
+    "description": "Vault locked"
   },
   "otp_unsupported_warn": {
     "message": "Ձեր հաշիվների ցանկի մեջ մտնում է «Steam» կամ «Blizzard» ծառայության հաշիվ։ Ոչ-կոդավորված կրկնօրինակումները չեն օգտագործի ստանդարտ ձևաչափ։",
@@ -369,10 +332,6 @@
   "otp_backup_inform": {
     "message": "Կարող եք ներմուծել կրկնօրինակումներ այլ հավելվածներից։",
     "description": "Info text on import page"
-  },
-  "otp_backup_learn": {
-    "message": "Իմանալ ավելին",
-    "description": "learn more link on import page. Placed after otp_backup_inform"
   },
   "loading": {
     "message": "Բեռնում..."
@@ -419,17 +378,20 @@
   "advisor_insight_password_not_set": {
     "message": "Սահմանեք գաղտնաբառ՝ Ձեր տվյալները պաշտպանելու համար։"
   },
+  "advisor_insight_account_sync_not_enabled": {
+    "message": "Account sync is off. Codes added now are saved locally only. Sign in to sync across browsers."
+  },
   "advisor_insight_auto_lock_not_set": {
     "message": "Ակտիվացրեք ավտոկողպումը՝ Ձեր տվյալները պաշտպանելու համար։"
-  },
-  "advisor_insight_browser_sync_not_enabled": {
-    "message": "Կայքզննարկչային համաժամեցումը ապակտիվացված է։ Միացնելով այն՝ կարող եք համաժամեցնել Ձեր հաշիվները տարբեր կայքզննարկիչներում։"
   },
   "advisor_insight_auto_fill_not_enabled": {
     "message": "Ավտոմուտքագրումը ակտիվացնելու դեպքում կոդերը ավտոմատ կարգով կմուտքագրվեն վեբկայքերում։"
   },
   "advisor_insight_smart_filter_not_enabled": {
     "message": "Խելացի ֆիլտրն ակտիվացնելը թույլատրում է արագ մատչում Ձեր հաշիվներին։"
+  },
+  "advisor_insight_duplicate_secrets": {
+    "message": "Duplicate OTP secrets found in your vault. Use Edit mode to remove redundant copies."
   },
   "show_all_insights": {
     "message": "Ցույց տալ բոլոր խորհուրդները"
@@ -476,9 +438,6 @@
   "permission_storage": {
     "message": "Կայքզննարկիչի հիշողության օգտագործում՝ որպես հաշիվների տվյալների պահեստ"
   },
-  "permission_identity": {
-    "message": "Թույլատրում է մուտք գործել հիշողության ծառայություններ"
-  },
   "permission_alarms": {
     "message": "Allows auto-lock to work."
   },
@@ -494,23 +453,20 @@
   "permission_sync_clock": {
     "message": "Թույլատրում է համաժամեցում՝ «Google»-ից"
   },
-  "permission_dropbox": {
-    "message": "Թույլատրում է կրկնօրինակել «Dropbox»-ում"
+  "permission_inline_autofill": {
+    "message": "Optional permission showing one-click inline 2FA autofill badges inside website verification fields."
   },
-  "permission_dropbox_cannot_revoke": {
-    "message": "Նախ՝ անջատեք «Dropbox»-ում կրկնօրինակումը։"
+  "permission_identity": {
+    "message": "Թույլատրում է մուտք գործել հիշողության ծառայություններ"
   },
-  "permission_drive": {
-    "message": "Թույլատրում է կրկնօրինակել «Google Drive»-ում"
+  "permission_side_panel": {
+    "message": "Allows docking myAuth in the browser Side Panel across Chrome, Edge, and Chromium browsers."
   },
-  "permission_drive_cannot_revoke": {
-    "message": "Նախ՝ անջատեք «Google Drive»-ում կրկնօրինակումը։"
+  "permission_google_apis": {
+    "message": "Communicates strictly with Google Drive AppData and Google OAuth endpoints for encrypted sync and token revocation."
   },
-  "permission_onedrive": {
-    "message": "Թույլատրում է կրկնօրինակել «OneDrive»-ում"
-  },
-  "permission_onedrive_cannot_revoke": {
-    "message": "Նախ՝ անջատեք «OneDrive»-ում կրկնօրինակումը։"
+  "permission_all_urls": {
+    "message": "Optional permission allowing QR code capture on any active tab when scanning from the Side Panel or Popup."
   },
   "permission_unknown_permission": {
     "message": "Անհայտ թույլտվություն։ Խնդրում ենք կապնվել ծրագրի մշակողների հետ։"
@@ -518,42 +474,11 @@
   "phrase_wrong": {
     "message": "Password incorrect"
   },
+  "edit": {
+    "message": "Փոփոխել",
+    "description": "Edit"
+  },
   "activate_auto_filter": {
     "message": "Warning: Smart filter loosely matches the domain name to an account. Always verify that you are on the correct website before entering a code!"
-  },
-  "create_account": {
-    "message": "Create account",
-    "description": "Create account"
-  },
-  "account_sync": {
-    "message": "myAuth Account & Sync",
-    "description": "Account & Sync menu title"
-  },
-  "sync_now": {
-    "message": "Sync now",
-    "description": "Trigger sync"
-  },
-  "status_synced": {
-    "message": "Synced",
-    "description": "Vault is synced"
-  },
-  "status_syncing": {
-    "message": "Syncing...",
-    "description": "Vault is syncing"
-  },
-  "status_local_only": {
-    "message": "Local only",
-    "description": "Vault is stored locally only"
-  },
-  "status_offline": {
-    "message": "Offline",
-    "description": "Sync server unreachable"
-  },
-  "status_locked": {
-    "message": "Locked",
-    "description": "Vault locked"
-  },
-  "advisor_insight_account_sync_not_enabled": {
-    "message": "Account sync is off. Codes added now are saved locally only. Sign in to sync across browsers."
   }
 }

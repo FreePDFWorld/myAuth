@@ -8,8 +8,8 @@
     "description": "Extension Short Name."
   },
   "extDesc": {
-    "message": "myAuth generates and securely syncs two-factor authentication codes in your browser.",
-    "description": "Extension Description."
+    "message": "Two-factor authenticator (2FA) with local-first privacy, QR scanning, Android backup import, and encrypted Google Drive sync.",
+    "description": "Extension Description (max 132 chars for Chrome Web Store)."
   },
   "added": {
     "message": " qosıldı.",
@@ -157,14 +157,6 @@
     "message": "Pikir-almasiw",
     "description": "Feedback."
   },
-  "translate": {
-    "message": "Awdarmalaw",
-    "description": "Translate."
-  },
-  "source": {
-    "message": "Derek kodı",
-    "description": "Source Code."
-  },
   "passphrase_info": {
     "message": "Esap maģlıwmatlardı shifrlaw ushın paroldi kirgiziń.",
     "description": "Passphrase Info"
@@ -173,17 +165,9 @@
     "message": "Saattı Google menen sinxronlaw",
     "description": "Sync Clock"
   },
-  "remember_phrase": {
-    "message": "Paroldi eslep qalıw",
-    "description": "Remember Passphrase"
-  },
   "clock_too_far_off": {
     "message": "Dıqqat! Orındaģı saatıńız júdá uzaqta, dawam etiwden aldın onı tuwırlań.",
     "description": "Local Time is Too Far Off"
-  },
-  "remind_backup": {
-    "message": "Esaplarıńız ushın qosımsha qorıńız barma? Kesh bolģansha kútpeń!",
-    "description": "Remind Backup"
   },
   "capture_failed": {
     "message": "Súwretke alıw múmkin bolmadı, betti qaytadan júkleń yáki jáne háreket etip kóriń.",
@@ -253,10 +237,6 @@
     "message": "Barlıq jazıwlardı kórsetiw",
     "description": "Show all entries."
   },
-  "dropbox_risk": {
-    "message": "Eskeriw: qosımsha qor nusqaları shifrlanbaģan. Ózińizdiń qáwip-qáterińizsiz paydalanıń.",
-    "description": "Backup risk warning."
-  },
   "import_error_password": {
     "message": "Qosımsha nusqalardı import qılıw ushın durıs parol kirgiziwińiz kerek.",
     "description": "Error password warning when import backups."
@@ -285,21 +265,9 @@
     "message": "Qulıplaw",
     "description": "Lock accounts"
   },
-  "edit": {
-    "message": "Ózgeris kirgiziw",
-    "description": "Edit"
-  },
-  "manual_dropbox": {
-    "message": "Qolda qosımshalaw",
-    "description": "Manual backup"
-  },
   "use_autofill": {
     "message": "Avtomatik toltırıwdan paydalanıń",
     "description": "Use Autofill"
-  },
-  "use_high_contrast": {
-    "message": "Joqarı Kontrasttan paydalanıń",
-    "description": "Use High Contrast"
   },
   "theme": {
     "message": "Tema",
@@ -313,54 +281,49 @@
     "message": "Qarańģı",
     "description": "Dark theme"
   },
-  "theme_simple": {
-    "message": "Ápiwayı",
-    "description": "Simple theme"
-  },
-  "theme_compact": {
-    "message": "Kompast",
-    "description": "Compact theme"
-  },
   "theme_high_contrast": {
     "message": "Joqarı Kontrast",
     "description": "High Contrast theme"
-  },
-  "theme_flat": {
-    "message": "Jalpaq",
-    "description": "Flat theme"
-  },
-  "storage_sync_info": {
-    "message": "Maģlıwmatlarıńızdı avtomatik ráwishte úshinshi tárep saqlaw xizmetlerine qosımshalań.",
-    "description": "3rd party backup info"
-  },
-  "browser_sync": {
-    "message": "Brauzerdi sinxronlaw",
-    "description": "Storage location"
   },
   "sign_in": {
     "message": "Kiriw",
     "description": "Sign in to 3rd party storage services"
   },
-  "sign_in_business": {
-    "message": "Kiriw (Biznes)",
-    "description": "Sign in to 3rd party storage services"
-  },
-  "onedrive_business_perms": {
-    "message": "Ne sebep biznes esaplar kóbirek ruxsat talap etedi?"
+  "create_account": {
+    "message": "Create account",
+    "description": "Create account"
   },
   "log_out": {
     "message": "Shıǵıw",
     "description": "Sign out of 3rd party storage services"
   },
-  "token_revoked": {
-    "message": "$SERVICE$ esabıńızģa jalģanıwda mashqala júz berdi, qaytadan kiriń.\n",
-    "description": "Error authenticating to backup service. $SERVICE$ will be replaced with a proper noun (E.g.: 'Google Drive' or 'Dropbox')",
-    "placeholders": {
-      "service": {
-        "content": "$1",
-        "example": "Google Drive"
-      }
-    }
+  "account_sync": {
+    "message": "myAuth Account & Sync",
+    "description": "Account & Sync menu title"
+  },
+  "sync_now": {
+    "message": "Sync now",
+    "description": "Trigger sync"
+  },
+  "status_synced": {
+    "message": "Synced",
+    "description": "Vault is synced"
+  },
+  "status_syncing": {
+    "message": "Syncing...",
+    "description": "Vault is syncing"
+  },
+  "status_local_only": {
+    "message": "Local only",
+    "description": "Vault is stored locally only"
+  },
+  "status_offline": {
+    "message": "Offline",
+    "description": "Sync server unreachable"
+  },
+  "status_locked": {
+    "message": "Locked",
+    "description": "Vault locked"
   },
   "otp_unsupported_warn": {
     "message": "Sizde bir yáki bir neshe Steam yáki Blizzard esapları bar. Shifrlanbaģan qosımsha nusqaları standartlastırılģan qosımsha formatında paydalanbaydı.",
@@ -369,10 +332,6 @@
   "otp_backup_inform": {
     "message": "Siz ayırım basqa baģdarlamalardan qosımsha qor nusqaların alıp kiriwińiz múmkin.",
     "description": "Info text on import page"
-  },
-  "otp_backup_learn": {
-    "message": "Tolıq maģlıwmat",
-    "description": "learn more link on import page. Placed after otp_backup_inform"
   },
   "loading": {
     "message": "Júklenbekte..."
@@ -419,17 +378,20 @@
   "advisor_insight_password_not_set": {
     "message": "Maģlıwmatlarıńızdı qorģaw ushın parol ornatıń."
   },
+  "advisor_insight_account_sync_not_enabled": {
+    "message": "Account sync is off. Codes added now are saved locally only. Sign in to sync across browsers."
+  },
   "advisor_insight_auto_lock_not_set": {
     "message": "Maģlıwmatlarıńızdı qorģaw ushın avtomatik qulıplawdi qosıń."
-  },
-  "advisor_insight_browser_sync_not_enabled": {
-    "message": "Brauzerdi sinxronlaw óshirilgen. Onı qosıw esaplardı brauzerler menen sinxronlaw imkánin beredi."
   },
   "advisor_insight_auto_fill_not_enabled": {
     "message": "Kodlardı web-saytlarģa avtomatik toltırıw ushın avtomatik toltırıwdı qosıw múmkin."
   },
   "advisor_insight_smart_filter_not_enabled": {
     "message": "Aqıllı filtrdi qosıw esaplarģa tez kiriw imkániyatın beredi."
+  },
+  "advisor_insight_duplicate_secrets": {
+    "message": "Duplicate OTP secrets found in your vault. Use Edit mode to remove redundant copies."
   },
   "show_all_insights": {
     "message": "Barlıq túsnidirmelerdi kórsetiw."
@@ -476,9 +438,6 @@
   "permission_storage": {
     "message": "Esap maģlıwmatların saqlaw ushın brauzer yadına kiriw."
   },
-  "permission_identity": {
-    "message": "Úshinshi tárep saqlaw xizmetlerine kiriwge ruxsat beredi."
-  },
   "permission_alarms": {
     "message": "Allows auto-lock to work."
   },
@@ -494,23 +453,20 @@
   "permission_sync_clock": {
     "message": "Google menen saattı sinxronlaw imkániyatın beredi."
   },
-  "permission_dropbox": {
-    "message": "Dropbox-qa qosımshalaw imkániyatın beredi."
+  "permission_inline_autofill": {
+    "message": "Optional permission showing one-click inline 2FA autofill badges inside website verification fields."
   },
-  "permission_dropbox_cannot_revoke": {
-    "message": "Aldı menen Dropbox qosımsha qor nusqasın óshirip qoyıwıńız kerek."
+  "permission_identity": {
+    "message": "Úshinshi tárep saqlaw xizmetlerine kiriwge ruxsat beredi."
   },
-  "permission_drive": {
-    "message": "Google Drive-qa qosımshalaw imkániyatın beredi."
+  "permission_side_panel": {
+    "message": "Allows docking myAuth in the browser Side Panel across Chrome, Edge, and Chromium browsers."
   },
-  "permission_drive_cannot_revoke": {
-    "message": "Aldı menen Google Drive qosımsha qor nusqasın óshirip qoyıwıńız kerek."
+  "permission_google_apis": {
+    "message": "Communicates strictly with Google Drive AppData and Google OAuth endpoints for encrypted sync and token revocation."
   },
-  "permission_onedrive": {
-    "message": "OneDrive-qa qosımshalaw imkánin beredi."
-  },
-  "permission_onedrive_cannot_revoke": {
-    "message": "Aldı menen OneDrive qosımsha qor nusqasın óshirip qoyıwıńız kerek."
+  "permission_all_urls": {
+    "message": "Optional permission allowing QR code capture on any active tab when scanning from the Side Panel or Popup."
   },
   "permission_unknown_permission": {
     "message": "Belgisiz ruxsat. Eger usı xabardı kórseńiz, qátelik haqqında esabat jiberiń."
@@ -518,42 +474,11 @@
   "phrase_wrong": {
     "message": "Password incorrect"
   },
+  "edit": {
+    "message": "Ózgeris kirgiziw",
+    "description": "Edit"
+  },
   "activate_auto_filter": {
     "message": "Warning: Smart filter loosely matches the domain name to an account. Always verify that you are on the correct website before entering a code!"
-  },
-  "create_account": {
-    "message": "Create account",
-    "description": "Create account"
-  },
-  "account_sync": {
-    "message": "myAuth Account & Sync",
-    "description": "Account & Sync menu title"
-  },
-  "sync_now": {
-    "message": "Sync now",
-    "description": "Trigger sync"
-  },
-  "status_synced": {
-    "message": "Synced",
-    "description": "Vault is synced"
-  },
-  "status_syncing": {
-    "message": "Syncing...",
-    "description": "Vault is syncing"
-  },
-  "status_local_only": {
-    "message": "Local only",
-    "description": "Vault is stored locally only"
-  },
-  "status_offline": {
-    "message": "Offline",
-    "description": "Sync server unreachable"
-  },
-  "status_locked": {
-    "message": "Locked",
-    "description": "Vault locked"
-  },
-  "advisor_insight_account_sync_not_enabled": {
-    "message": "Account sync is off. Codes added now are saved locally only. Sign in to sync across browsers."
   }
 }

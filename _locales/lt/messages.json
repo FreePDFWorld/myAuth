@@ -8,8 +8,8 @@
     "description": "Extension Short Name."
   },
   "extDesc": {
-    "message": "myAuth generates and securely syncs two-factor authentication codes in your browser.",
-    "description": "Extension Description."
+    "message": "Two-factor authenticator (2FA) with local-first privacy, QR scanning, Android backup import, and encrypted Google Drive sync.",
+    "description": "Extension Description (max 132 chars for Chrome Web Store)."
   },
   "added": {
     "message": " buvo pridėtas.",
@@ -157,14 +157,6 @@
     "message": "Atsiliepimai",
     "description": "Feedback."
   },
-  "translate": {
-    "message": "Versti",
-    "description": "Translate."
-  },
-  "source": {
-    "message": "Programinis kodas",
-    "description": "Source Code."
-  },
   "passphrase_info": {
     "message": "Įveskite slaptažodį, kad iššifruotumėte paskyros duomenis.",
     "description": "Passphrase Info"
@@ -173,17 +165,9 @@
     "message": "Laikrodžio sinchronizavimas su \"Google",
     "description": "Sync Clock"
   },
-  "remember_phrase": {
-    "message": "Įsiminti slaptažodį",
-    "description": "Remember Passphrase"
-  },
   "clock_too_far_off": {
     "message": "Dėmesio! Jūsų vietinis laikrodis yra per daug nutolęs, prieš tęsdami darbą jį pataisykite.",
     "description": "Local Time is Too Far Off"
-  },
-  "remind_backup": {
-    "message": "Ar turite atsarginę paskyros kopiją? Nelaukite, kol bus per vėlu!",
-    "description": "Remind Backup"
   },
   "capture_failed": {
     "message": "Užfiksuoti nepavyko, įkelkite puslapį iš naujo ir bandykite dar kartą.",
@@ -253,10 +237,6 @@
     "message": "Rodyti visus įrašus",
     "description": "Show all entries."
   },
-  "dropbox_risk": {
-    "message": "Demesio: atsarginės kopijos yra nešifruojamos. Naudokite savo rizika.",
-    "description": "Backup risk warning."
-  },
   "import_error_password": {
     "message": "Norėdami importuoti atsargines kopijas, turite nurodyti tinkamą slaptažodį.",
     "description": "Error password warning when import backups."
@@ -285,21 +265,9 @@
     "message": "Užrakinti",
     "description": "Lock accounts"
   },
-  "edit": {
-    "message": "Redaguoti",
-    "description": "Edit"
-  },
-  "manual_dropbox": {
-    "message": "Rankinis atsarginis kopijavimas",
-    "description": "Manual backup"
-  },
   "use_autofill": {
     "message": "Naudoti automatinį pildymą",
     "description": "Use Autofill"
-  },
-  "use_high_contrast": {
-    "message": "Naudokite didelį kontrastą",
-    "description": "Use High Contrast"
   },
   "theme": {
     "message": "Tema",
@@ -313,54 +281,49 @@
     "message": "Tamsus",
     "description": "Dark theme"
   },
-  "theme_simple": {
-    "message": "Paprastas",
-    "description": "Simple theme"
-  },
-  "theme_compact": {
-    "message": "Kompaktiškas",
-    "description": "Compact theme"
-  },
   "theme_high_contrast": {
     "message": "Didelis kontrastas",
     "description": "High Contrast theme"
-  },
-  "theme_flat": {
-    "message": "Plokščias",
-    "description": "Flat theme"
-  },
-  "storage_sync_info": {
-    "message": "Automatiškai kurkite atsargines duomenų kopijas į trečiųjų šalių saugojimo paslaugas.",
-    "description": "3rd party backup info"
-  },
-  "browser_sync": {
-    "message": "Naršyklės sinchronizavimas",
-    "description": "Storage location"
   },
   "sign_in": {
     "message": "Prisijungti",
     "description": "Sign in to 3rd party storage services"
   },
-  "sign_in_business": {
-    "message": "Prisijungti (verslas)",
-    "description": "Sign in to 3rd party storage services"
-  },
-  "onedrive_business_perms": {
-    "message": "Kodėl verslo paskyroms reikia daugiau leidimų?"
+  "create_account": {
+    "message": "Create account",
+    "description": "Create account"
   },
   "log_out": {
     "message": "Atsijungti",
     "description": "Sign out of 3rd party storage services"
   },
-  "token_revoked": {
-    "message": "Kilo problema jungiantis prie jūsų $SERVICE$ paskyros, bandykite dar kartą.",
-    "description": "Error authenticating to backup service. $SERVICE$ will be replaced with a proper noun (E.g.: 'Google Drive' or 'Dropbox')",
-    "placeholders": {
-      "service": {
-        "content": "$1",
-        "example": "Google Drive"
-      }
-    }
+  "account_sync": {
+    "message": "myAuth Account & Sync",
+    "description": "Account & Sync menu title"
+  },
+  "sync_now": {
+    "message": "Sync now",
+    "description": "Trigger sync"
+  },
+  "status_synced": {
+    "message": "Synced",
+    "description": "Vault is synced"
+  },
+  "status_syncing": {
+    "message": "Syncing...",
+    "description": "Vault is syncing"
+  },
+  "status_local_only": {
+    "message": "Local only",
+    "description": "Vault is stored locally only"
+  },
+  "status_offline": {
+    "message": "Offline",
+    "description": "Sync server unreachable"
+  },
+  "status_locked": {
+    "message": "Locked",
+    "description": "Vault locked"
   },
   "otp_unsupported_warn": {
     "message": "Turite vieną ar daugiau \"Steam\" arba \"Blizzard\" paskyrų. Neužšifruotoms atsarginėms kopijoms nebus naudojamas standartinis atsarginių kopijų formatas.",
@@ -369,10 +332,6 @@
   "otp_backup_inform": {
     "message": "Galite importuoti atsargines kopijas iš kai kurių kitų programų.",
     "description": "Info text on import page"
-  },
-  "otp_backup_learn": {
-    "message": "Sužinokite daugiau",
-    "description": "learn more link on import page. Placed after otp_backup_inform"
   },
   "loading": {
     "message": "Kraunasi..."
@@ -419,17 +378,20 @@
   "advisor_insight_password_not_set": {
     "message": "Nustatykite slaptažodį duomenims apsaugoti."
   },
+  "advisor_insight_account_sync_not_enabled": {
+    "message": "Account sync is off. Codes added now are saved locally only. Sign in to sync across browsers."
+  },
   "advisor_insight_auto_lock_not_set": {
     "message": "Įjunkite automatinį užraktą, kad apsaugotumėte savo duomenis."
-  },
-  "advisor_insight_browser_sync_not_enabled": {
-    "message": "Naršyklės sinchronizavimas išjungtas. Įjungus šią funkciją, paskyros sinchronizuojamos visose naršyklėse."
   },
   "advisor_insight_auto_fill_not_enabled": {
     "message": "Galima įjungti automatinio pildymo funkciją, kad į svetaines būtų automatiškai įrašomi kodai."
   },
   "advisor_insight_smart_filter_not_enabled": {
     "message": "Įjungus išmanųjį filtrą galima greitai pasiekti paskyras."
+  },
+  "advisor_insight_duplicate_secrets": {
+    "message": "Duplicate OTP secrets found in your vault. Use Edit mode to remove redundant copies."
   },
   "show_all_insights": {
     "message": "Rodyti visas įžvalgas."
@@ -476,9 +438,6 @@
   "permission_storage": {
     "message": "Prieiga prie naršyklės saugyklos, kurioje saugomi paskyros duomenys."
   },
-  "permission_identity": {
-    "message": "Leidžia prisijungti prie trečiosios šalies saugojimo paslaugų."
-  },
   "permission_alarms": {
     "message": "Allows auto-lock to work."
   },
@@ -494,23 +453,20 @@
   "permission_sync_clock": {
     "message": "Leidžia sinchronizuoti laikrodį su \"Google\"."
   },
-  "permission_dropbox": {
-    "message": "Leidžia kurti atsarginę kopiją į \"Dropbox\"."
+  "permission_inline_autofill": {
+    "message": "Optional permission showing one-click inline 2FA autofill badges inside website verification fields."
   },
-  "permission_dropbox_cannot_revoke": {
-    "message": "Pirmiausia turite išjungti \"Dropbox\" atsarginę kopiją."
+  "permission_identity": {
+    "message": "Leidžia prisijungti prie trečiosios šalies saugojimo paslaugų."
   },
-  "permission_drive": {
-    "message": "Leidžia kurti atsarginę kopiją \"Google\" diske."
+  "permission_side_panel": {
+    "message": "Allows docking myAuth in the browser Side Panel across Chrome, Edge, and Chromium browsers."
   },
-  "permission_drive_cannot_revoke": {
-    "message": "Pirmiausia turite išjungti \"Google Drive\" atsarginę kopiją."
+  "permission_google_apis": {
+    "message": "Communicates strictly with Google Drive AppData and Google OAuth endpoints for encrypted sync and token revocation."
   },
-  "permission_onedrive": {
-    "message": "Leidžia kurti atsarginę kopiją \"OneDrive\"."
-  },
-  "permission_onedrive_cannot_revoke": {
-    "message": "Pirmiausia turite išjungti \"OneDrive\" atsarginę kopiją."
+  "permission_all_urls": {
+    "message": "Optional permission allowing QR code capture on any active tab when scanning from the Side Panel or Popup."
   },
   "permission_unknown_permission": {
     "message": "Nežinomas leidimas. Jei matote šį pranešimą, atsiųskite pranešimą apie klaidą."
@@ -518,42 +474,11 @@
   "phrase_wrong": {
     "message": "Password incorrect"
   },
+  "edit": {
+    "message": "Redaguoti",
+    "description": "Edit"
+  },
   "activate_auto_filter": {
     "message": "Warning: Smart filter loosely matches the domain name to an account. Always verify that you are on the correct website before entering a code!"
-  },
-  "create_account": {
-    "message": "Create account",
-    "description": "Create account"
-  },
-  "account_sync": {
-    "message": "myAuth Account & Sync",
-    "description": "Account & Sync menu title"
-  },
-  "sync_now": {
-    "message": "Sync now",
-    "description": "Trigger sync"
-  },
-  "status_synced": {
-    "message": "Synced",
-    "description": "Vault is synced"
-  },
-  "status_syncing": {
-    "message": "Syncing...",
-    "description": "Vault is syncing"
-  },
-  "status_local_only": {
-    "message": "Local only",
-    "description": "Vault is stored locally only"
-  },
-  "status_offline": {
-    "message": "Offline",
-    "description": "Sync server unreachable"
-  },
-  "status_locked": {
-    "message": "Locked",
-    "description": "Vault locked"
-  },
-  "advisor_insight_account_sync_not_enabled": {
-    "message": "Account sync is off. Codes added now are saved locally only. Sign in to sync across browsers."
   }
 }

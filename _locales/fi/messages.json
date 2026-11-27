@@ -8,8 +8,8 @@
     "description": "Extension Short Name."
   },
   "extDesc": {
-    "message": "myAuth generates and securely syncs two-factor authentication codes in your browser.",
-    "description": "Extension Description."
+    "message": "Two-factor authenticator (2FA) with local-first privacy, QR scanning, Android backup import, and encrypted Google Drive sync.",
+    "description": "Extension Description (max 132 chars for Chrome Web Store)."
   },
   "added": {
     "message": " on lisätty.",
@@ -157,14 +157,6 @@
     "message": "Palaute",
     "description": "Feedback."
   },
-  "translate": {
-    "message": "Käännä",
-    "description": "Translate."
-  },
-  "source": {
-    "message": "Lähdekoodi",
-    "description": "Source Code."
-  },
   "passphrase_info": {
     "message": "Pura tilin tietojen salaus syöttämällä salasana.",
     "description": "Passphrase Info"
@@ -173,17 +165,9 @@
     "message": "Synkronoi kello Googlen kanssa",
     "description": "Sync Clock"
   },
-  "remember_phrase": {
-    "message": "Muista salasana",
-    "description": "Remember Passphrase"
-  },
   "clock_too_far_off": {
     "message": "Varoitus! Aseta kellosi oikeaan aikaan ennen jatkamista.",
     "description": "Local Time is Too Far Off"
-  },
-  "remind_backup": {
-    "message": "Onko sinulla varmuuskopio tileistäsi? Ota varmuuskopio, ennen kuin se on myöhäistä!",
-    "description": "Remind Backup"
   },
   "capture_failed": {
     "message": "Kaappaus epäonnistu. Päivitä sivu ja yritä uudelleen.",
@@ -253,10 +237,6 @@
     "message": "Näytä kaikki kohteet",
     "description": "Show all entries."
   },
-  "dropbox_risk": {
-    "message": "Varoitus: varmuuskopiot ovat salaamattomia. Käytä toimintoa harkiten.",
-    "description": "Backup risk warning."
-  },
   "import_error_password": {
     "message": "Syötä oikea salasana tuodaksesi varmuuskopiot.",
     "description": "Error password warning when import backups."
@@ -285,21 +265,9 @@
     "message": "Lukitse",
     "description": "Lock accounts"
   },
-  "edit": {
-    "message": "Muokkaa",
-    "description": "Edit"
-  },
-  "manual_dropbox": {
-    "message": "Manuaalinen varmuuskopiointi",
-    "description": "Manual backup"
-  },
   "use_autofill": {
     "message": "Käytä automaattitäyttöä",
     "description": "Use Autofill"
-  },
-  "use_high_contrast": {
-    "message": "Suuri kontrasti",
-    "description": "Use High Contrast"
   },
   "theme": {
     "message": "Teema",
@@ -313,54 +281,49 @@
     "message": "Tumma",
     "description": "Dark theme"
   },
-  "theme_simple": {
-    "message": "Yksinkertainen",
-    "description": "Simple theme"
-  },
-  "theme_compact": {
-    "message": "Tiivis",
-    "description": "Compact theme"
-  },
   "theme_high_contrast": {
     "message": "Suuri kontrasti",
     "description": "High Contrast theme"
-  },
-  "theme_flat": {
-    "message": "Tasainen",
-    "description": "Flat theme"
-  },
-  "storage_sync_info": {
-    "message": "Varmuuskopioi tietosi ulkoisiin tallennuspalveluihin automaattisesti.",
-    "description": "3rd party backup info"
-  },
-  "browser_sync": {
-    "message": "Selaimen synkronointi",
-    "description": "Storage location"
   },
   "sign_in": {
     "message": "Kirjaudu",
     "description": "Sign in to 3rd party storage services"
   },
-  "sign_in_business": {
-    "message": "Kirjaudu (yritykset)",
-    "description": "Sign in to 3rd party storage services"
-  },
-  "onedrive_business_perms": {
-    "message": "Miksi yritystilit vaativat laajempia käyttöoikeuksia?"
+  "create_account": {
+    "message": "Create account",
+    "description": "Create account"
   },
   "log_out": {
     "message": "Kirjaudu ulos",
     "description": "Sign out of 3rd party storage services"
   },
-  "token_revoked": {
-    "message": "Virhe yhdistettäessä palveluun $SERVICE$. Kirjaudu uudelleen.",
-    "description": "Error authenticating to backup service. $SERVICE$ will be replaced with a proper noun (E.g.: 'Google Drive' or 'Dropbox')",
-    "placeholders": {
-      "service": {
-        "content": "$1",
-        "example": "Google Drive"
-      }
-    }
+  "account_sync": {
+    "message": "myAuth Account & Sync",
+    "description": "Account & Sync menu title"
+  },
+  "sync_now": {
+    "message": "Sync now",
+    "description": "Trigger sync"
+  },
+  "status_synced": {
+    "message": "Synced",
+    "description": "Vault is synced"
+  },
+  "status_syncing": {
+    "message": "Syncing...",
+    "description": "Vault is syncing"
+  },
+  "status_local_only": {
+    "message": "Local only",
+    "description": "Vault is stored locally only"
+  },
+  "status_offline": {
+    "message": "Offline",
+    "description": "Sync server unreachable"
+  },
+  "status_locked": {
+    "message": "Locked",
+    "description": "Vault locked"
   },
   "otp_unsupported_warn": {
     "message": "Sinulla on ainakin yksi Steam- tai Blizzard-tili. Salaamattomat varmuuskopiot eivät ole normaalissa varmuuskopiomuodossa.",
@@ -369,10 +332,6 @@
   "otp_backup_inform": {
     "message": "Voit tuoda myös joidenkin muiden sovellusten varmuuskopioita.",
     "description": "Info text on import page"
-  },
-  "otp_backup_learn": {
-    "message": "Lue lisää",
-    "description": "learn more link on import page. Placed after otp_backup_inform"
   },
   "loading": {
     "message": "Ladataan..."
@@ -419,17 +378,20 @@
   "advisor_insight_password_not_set": {
     "message": "Aseta salasana tietojesi suojaamiseksi."
   },
+  "advisor_insight_account_sync_not_enabled": {
+    "message": "Account sync is off. Codes added now are saved locally only. Sign in to sync across browsers."
+  },
   "advisor_insight_auto_lock_not_set": {
     "message": "Ota automaattinen lukitus käyttöön tietojesi suojaamiseksi."
-  },
-  "advisor_insight_browser_sync_not_enabled": {
-    "message": "Selaimen synkronointi ei ole käytössä. Sen käyttöönotto mahdollistaa tilien synkronoinnin eri laitteiden selainten välillä."
   },
   "advisor_insight_auto_fill_not_enabled": {
     "message": "Ota automaattitäyttö käyttöön täyttääksesi koodit verkkosivustoille automaattisesti."
   },
   "advisor_insight_smart_filter_not_enabled": {
     "message": "Älykkään suodattimen käyttöönotto mahdollistaa nopean pääsyn tileihin."
+  },
+  "advisor_insight_duplicate_secrets": {
+    "message": "Duplicate OTP secrets found in your vault. Use Edit mode to remove redundant copies."
   },
   "show_all_insights": {
     "message": "Näytä kaikki huomiot."
@@ -476,9 +438,6 @@
   "permission_storage": {
     "message": "Selaimen tallennustilan käyttöoikeus tilitietojen säilytykseen."
   },
-  "permission_identity": {
-    "message": "Sallii kirjautumisen ulkoisiin tallennuspalveluihin."
-  },
   "permission_alarms": {
     "message": "Allows auto-lock to work."
   },
@@ -494,23 +453,20 @@
   "permission_sync_clock": {
     "message": "Sallii kellon synkronoinnin Googlen kanssa."
   },
-  "permission_dropbox": {
-    "message": "Sallii varmuuskopioinnin Dropboxiin."
+  "permission_inline_autofill": {
+    "message": "Optional permission showing one-click inline 2FA autofill badges inside website verification fields."
   },
-  "permission_dropbox_cannot_revoke": {
-    "message": "Dropbox-varmuuskopiointi on ensin poistettava käytöstä."
+  "permission_identity": {
+    "message": "Sallii kirjautumisen ulkoisiin tallennuspalveluihin."
   },
-  "permission_drive": {
-    "message": "Sallii varmuuskopioinnin Google Driveen."
+  "permission_side_panel": {
+    "message": "Allows docking myAuth in the browser Side Panel across Chrome, Edge, and Chromium browsers."
   },
-  "permission_drive_cannot_revoke": {
-    "message": "Google Drive -varmuuskopiointi on ensin poistettava käytöstä."
+  "permission_google_apis": {
+    "message": "Communicates strictly with Google Drive AppData and Google OAuth endpoints for encrypted sync and token revocation."
   },
-  "permission_onedrive": {
-    "message": "Sallii varmuuskopioinnin OneDriveen."
-  },
-  "permission_onedrive_cannot_revoke": {
-    "message": "OneDrive-varmuuskopiointi on ensin poistettava käytöstä."
+  "permission_all_urls": {
+    "message": "Optional permission allowing QR code capture on any active tab when scanning from the Side Panel or Popup."
   },
   "permission_unknown_permission": {
     "message": "Tuntematon käyttöoikeus. Jos näet tämän viestin, lähetä virheilmoitus."
@@ -518,42 +474,11 @@
   "phrase_wrong": {
     "message": "Password incorrect"
   },
+  "edit": {
+    "message": "Muokkaa",
+    "description": "Edit"
+  },
   "activate_auto_filter": {
     "message": "Warning: Smart filter loosely matches the domain name to an account. Always verify that you are on the correct website before entering a code!"
-  },
-  "create_account": {
-    "message": "Create account",
-    "description": "Create account"
-  },
-  "account_sync": {
-    "message": "myAuth Account & Sync",
-    "description": "Account & Sync menu title"
-  },
-  "sync_now": {
-    "message": "Sync now",
-    "description": "Trigger sync"
-  },
-  "status_synced": {
-    "message": "Synced",
-    "description": "Vault is synced"
-  },
-  "status_syncing": {
-    "message": "Syncing...",
-    "description": "Vault is syncing"
-  },
-  "status_local_only": {
-    "message": "Local only",
-    "description": "Vault is stored locally only"
-  },
-  "status_offline": {
-    "message": "Offline",
-    "description": "Sync server unreachable"
-  },
-  "status_locked": {
-    "message": "Locked",
-    "description": "Vault locked"
-  },
-  "advisor_insight_account_sync_not_enabled": {
-    "message": "Account sync is off. Codes added now are saved locally only. Sign in to sync across browsers."
   }
 }

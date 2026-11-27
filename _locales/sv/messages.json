@@ -8,8 +8,8 @@
     "description": "Extension Short Name."
   },
   "extDesc": {
-    "message": "myAuth generates and securely syncs two-factor authentication codes in your browser.",
-    "description": "Extension Description."
+    "message": "Two-factor authenticator (2FA) with local-first privacy, QR scanning, Android backup import, and encrypted Google Drive sync.",
+    "description": "Extension Description (max 132 chars for Chrome Web Store)."
   },
   "added": {
     "message": " har lagts till.",
@@ -123,7 +123,7 @@
     "message": "Reset myAuth"
   },
   "delete_all_warning": {
-    "message": "Det här kommer att radera alla dina data och återställa Authenticator helt. Du kommer inte kunna återskapa några raderade data! Du bör överväga att spara en säkerhetskopia innan du återställer Authenticator."
+    "message": "Det här kommer att radera alla dina data och återställa myAuth helt. Du kommer inte kunna återskapa några raderade data! Du bör överväga att spara en säkerhetskopia innan du återställer myAuth."
   },
   "security_warning": {
     "message": "Detta lösenord kommer att användas för att kryptera dina konton. Ingen kan hjälpa dig om du glömmer lösenordet.",
@@ -157,14 +157,6 @@
     "message": "Feedback",
     "description": "Feedback."
   },
-  "translate": {
-    "message": "Översätt",
-    "description": "Translate."
-  },
-  "source": {
-    "message": "Källkod",
-    "description": "Source Code."
-  },
   "passphrase_info": {
     "message": "Ange lösenord för att dekryptera kontodata.",
     "description": "Passphrase Info"
@@ -173,17 +165,9 @@
     "message": "Synka Klockan med Google",
     "description": "Sync Clock"
   },
-  "remember_phrase": {
-    "message": "Kom ihåg lösenord",
-    "description": "Remember Passphrase"
-  },
   "clock_too_far_off": {
     "message": "Varning! Din lokala klocka är för långt ifrån, snälla fixa den innan du fortsätter.",
     "description": "Local Time is Too Far Off"
-  },
-  "remind_backup": {
-    "message": "Har du en säkerhetskopia på dina konton? Vänta inte tills det är för sent!",
-    "description": "Remind Backup"
   },
   "capture_failed": {
     "message": "Det gick inte att infånga, ladda om sidan och försök igen.",
@@ -253,10 +237,6 @@
     "message": "Visa alla poster",
     "description": "Show all entries."
   },
-  "dropbox_risk": {
-    "message": "Varning: säkerhetskopior är okrypterade. Använd på egen risk.",
-    "description": "Backup risk warning."
-  },
   "import_error_password": {
     "message": "Du måste ange rätt lösenord för att importera säkerhetskopior.",
     "description": "Error password warning when import backups."
@@ -285,21 +265,9 @@
     "message": "Lås",
     "description": "Lock accounts"
   },
-  "edit": {
-    "message": "Redigera",
-    "description": "Edit"
-  },
-  "manual_dropbox": {
-    "message": "Manuell säkerhetskopiering",
-    "description": "Manual backup"
-  },
   "use_autofill": {
     "message": "Använd autofyll",
     "description": "Use Autofill"
-  },
-  "use_high_contrast": {
-    "message": "Använd hög kontrast",
-    "description": "Use High Contrast"
   },
   "theme": {
     "message": "Tema",
@@ -313,54 +281,49 @@
     "message": "Mörk",
     "description": "Dark theme"
   },
-  "theme_simple": {
-    "message": "Enkel",
-    "description": "Simple theme"
-  },
-  "theme_compact": {
-    "message": "Kompakt",
-    "description": "Compact theme"
-  },
   "theme_high_contrast": {
     "message": "Hög kontrast",
     "description": "High Contrast theme"
-  },
-  "theme_flat": {
-    "message": "Flat",
-    "description": "Flat theme"
-  },
-  "storage_sync_info": {
-    "message": "Säkerhetskopiera dina data automatiskt till lagringstjänster från tredje part.",
-    "description": "3rd party backup info"
-  },
-  "browser_sync": {
-    "message": "Webbläsarsynkronisering",
-    "description": "Storage location"
   },
   "sign_in": {
     "message": "Logga in",
     "description": "Sign in to 3rd party storage services"
   },
-  "sign_in_business": {
-    "message": "Logga in (Företag)",
-    "description": "Sign in to 3rd party storage services"
-  },
-  "onedrive_business_perms": {
-    "message": "Varför kräver företagskonton fler behörigheter?"
+  "create_account": {
+    "message": "Create account",
+    "description": "Create account"
   },
   "log_out": {
     "message": "Logga ut",
     "description": "Sign out of 3rd party storage services"
   },
-  "token_revoked": {
-    "message": "Det var ett problem att ansluta till ditt $SERVICE$-konto, logga in igen.",
-    "description": "Error authenticating to backup service. $SERVICE$ will be replaced with a proper noun (E.g.: 'Google Drive' or 'Dropbox')",
-    "placeholders": {
-      "service": {
-        "content": "$1",
-        "example": "Google Drive"
-      }
-    }
+  "account_sync": {
+    "message": "myAuth Account & Sync",
+    "description": "Account & Sync menu title"
+  },
+  "sync_now": {
+    "message": "Sync now",
+    "description": "Trigger sync"
+  },
+  "status_synced": {
+    "message": "Synced",
+    "description": "Vault is synced"
+  },
+  "status_syncing": {
+    "message": "Syncing...",
+    "description": "Vault is syncing"
+  },
+  "status_local_only": {
+    "message": "Local only",
+    "description": "Vault is stored locally only"
+  },
+  "status_offline": {
+    "message": "Offline",
+    "description": "Sync server unreachable"
+  },
+  "status_locked": {
+    "message": "Locked",
+    "description": "Vault locked"
   },
   "otp_unsupported_warn": {
     "message": "Du har ett eller flera konton hos Steam eller Blizzard. Okrypterade säkerhetskopior kommer inte att använda ett standardiserat format för säkerhetskopior.",
@@ -369,10 +332,6 @@
   "otp_backup_inform": {
     "message": "Du kan importera säkerhetskopior från vissa andra applikationer.",
     "description": "Info text on import page"
-  },
-  "otp_backup_learn": {
-    "message": "Lär dig mer",
-    "description": "learn more link on import page. Placed after otp_backup_inform"
   },
   "loading": {
     "message": "Laddar..."
@@ -419,17 +378,20 @@
   "advisor_insight_password_not_set": {
     "message": "Ställ in ett lösenord för att skydda din data."
   },
+  "advisor_insight_account_sync_not_enabled": {
+    "message": "Account sync is off. Codes added now are saved locally only. Sign in to sync across browsers."
+  },
   "advisor_insight_auto_lock_not_set": {
     "message": "Aktivera automatisk låsning för att skydda dina data."
-  },
-  "advisor_insight_browser_sync_not_enabled": {
-    "message": "Webbläsarsynkronisering är inaktiverad. Vid aktivering kan konton synkas mellan webbläsare."
   },
   "advisor_insight_auto_fill_not_enabled": {
     "message": "Autofyll kan aktiveras för att automatiskt fylla i koder på webbplatser."
   },
   "advisor_insight_smart_filter_not_enabled": {
     "message": "Aktivering av smart filter ger snabb åtkomst till konton."
+  },
+  "advisor_insight_duplicate_secrets": {
+    "message": "Duplicate OTP secrets found in your vault. Use Edit mode to remove redundant copies."
   },
   "show_all_insights": {
     "message": "Visa alla insikter."
@@ -476,9 +438,6 @@
   "permission_storage": {
     "message": "Åtkomst till webbläsarlagring för att lagra kontodata."
   },
-  "permission_identity": {
-    "message": "Tillåt inloggning till lagringstjänster från tredje part."
-  },
   "permission_alarms": {
     "message": "Gör att automatisk låsning fungerar."
   },
@@ -494,23 +453,20 @@
   "permission_sync_clock": {
     "message": "Tillåter klocksynkronisering med Google."
   },
-  "permission_dropbox": {
-    "message": "Tillåter säkerhetskopiering till Dropbox."
+  "permission_inline_autofill": {
+    "message": "Optional permission showing one-click inline 2FA autofill badges inside website verification fields."
   },
-  "permission_dropbox_cannot_revoke": {
-    "message": "Du måste inaktivera Dropbox-säkerhetskopiering först."
+  "permission_identity": {
+    "message": "Tillåt inloggning till lagringstjänster från tredje part."
   },
-  "permission_drive": {
-    "message": "Tillåter säkerhetskopiering till Google Drive."
+  "permission_side_panel": {
+    "message": "Allows docking myAuth in the browser Side Panel across Chrome, Edge, and Chromium browsers."
   },
-  "permission_drive_cannot_revoke": {
-    "message": "Du måste inaktivera Google Drive-säkerhetskopiering först."
+  "permission_google_apis": {
+    "message": "Communicates strictly with Google Drive AppData and Google OAuth endpoints for encrypted sync and token revocation."
   },
-  "permission_onedrive": {
-    "message": "Tillåter säkerhetskopiering till OneDrive."
-  },
-  "permission_onedrive_cannot_revoke": {
-    "message": "Du måste inaktivera OneDrive-säkerhetskopiering först."
+  "permission_all_urls": {
+    "message": "Optional permission allowing QR code capture on any active tab when scanning from the Side Panel or Popup."
   },
   "permission_unknown_permission": {
     "message": "Okänd behörighet. Om du ser detta meddelande, skicka en felrapport."
@@ -518,42 +474,11 @@
   "phrase_wrong": {
     "message": "Lösenord felaktigt"
   },
+  "edit": {
+    "message": "Redigera",
+    "description": "Edit"
+  },
   "activate_auto_filter": {
     "message": "Warning: Smart filter loosely matches the domain name to an account. Always verify that you are on the correct website before entering a code!"
-  },
-  "create_account": {
-    "message": "Create account",
-    "description": "Create account"
-  },
-  "account_sync": {
-    "message": "myAuth Account & Sync",
-    "description": "Account & Sync menu title"
-  },
-  "sync_now": {
-    "message": "Sync now",
-    "description": "Trigger sync"
-  },
-  "status_synced": {
-    "message": "Synced",
-    "description": "Vault is synced"
-  },
-  "status_syncing": {
-    "message": "Syncing...",
-    "description": "Vault is syncing"
-  },
-  "status_local_only": {
-    "message": "Local only",
-    "description": "Vault is stored locally only"
-  },
-  "status_offline": {
-    "message": "Offline",
-    "description": "Sync server unreachable"
-  },
-  "status_locked": {
-    "message": "Locked",
-    "description": "Vault locked"
-  },
-  "advisor_insight_account_sync_not_enabled": {
-    "message": "Account sync is off. Codes added now are saved locally only. Sign in to sync across browsers."
   }
 }

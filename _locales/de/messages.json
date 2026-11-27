@@ -8,8 +8,8 @@
     "description": "Extension Short Name."
   },
   "extDesc": {
-    "message": "myAuth generates and securely syncs two-factor authentication codes in your browser.",
-    "description": "Extension Description."
+    "message": "Two-factor authenticator (2FA) with local-first privacy, QR scanning, Android backup import, and encrypted Google Drive sync.",
+    "description": "Extension Description (max 132 chars for Chrome Web Store)."
   },
   "added": {
     "message": " wurde hinzugefügt.",
@@ -123,7 +123,7 @@
     "message": "Reset myAuth"
   },
   "delete_all_warning": {
-    "message": "Dies wird alle Ihre Daten löschen und den Authenticator komplett zurücksetzen. Sie werden keine gelöschten Daten wiederherstellen können! Sie sollten erwägen, ein Backup zu speichern, bevor Sie den Authenticator zurücksetzen."
+    "message": "Dies wird alle Ihre Daten löschen und den myAuth komplett zurücksetzen. Sie werden keine gelöschten Daten wiederherstellen können! Sie sollten erwägen, ein Backup zu speichern, bevor Sie den myAuth zurücksetzen."
   },
   "security_warning": {
     "message": "Dieses Passwort wird für die Verschlüsselung ihrer Konten/Accounts benutzt werden. Niemand kann ihnen helfen, wenn Sie dieses Passwort vergessen.",
@@ -157,14 +157,6 @@
     "message": "Rückmeldung",
     "description": "Feedback."
   },
-  "translate": {
-    "message": "Übersetzen",
-    "description": "Translate."
-  },
-  "source": {
-    "message": "Quellcode",
-    "description": "Source Code."
-  },
   "passphrase_info": {
     "message": "Kennwort eingeben um Kontoinformationen zu entschlüsseln.",
     "description": "Passphrase Info"
@@ -173,17 +165,9 @@
     "message": "Zeitgeber mit Google synchronisieren",
     "description": "Sync Clock"
   },
-  "remember_phrase": {
-    "message": "Passwort merken",
-    "description": "Remember Passphrase"
-  },
   "clock_too_far_off": {
     "message": "Achtung! Ihre lokale Uhrzeit hat eine zu große Abweichung, bitte beheben bevor Sie fortfahren.",
     "description": "Local Time is Too Far Off"
-  },
-  "remind_backup": {
-    "message": "Haben Sie ein Backup für ihre Accounts? Warten Sie nicht bis es zu spät ist!",
-    "description": "Remind Backup"
   },
   "capture_failed": {
     "message": "Aufnahme fehlgeschlagen, bitte aktualisieren Sie die Seite und versuchen Sie es erneut.",
@@ -253,10 +237,6 @@
     "message": "Alle Einträge anzeigen",
     "description": "Show all entries."
   },
-  "dropbox_risk": {
-    "message": "Vorsicht: Sicherungen, die in Dropbox gespeichert werden, sind nicht verschlüsselt. Benutzung auf eigene Gefahr.",
-    "description": "Backup risk warning."
-  },
   "import_error_password": {
     "message": "Sie müssen das richtige Passwort angeben, um Sicherungsdateien zu importieren.",
     "description": "Error password warning when import backups."
@@ -285,21 +265,9 @@
     "message": "Sperren",
     "description": "Lock accounts"
   },
-  "edit": {
-    "message": "Bearbeiten",
-    "description": "Edit"
-  },
-  "manual_dropbox": {
-    "message": "Manuelles Backup",
-    "description": "Manual backup"
-  },
   "use_autofill": {
     "message": "Autofill verwenden",
     "description": "Use Autofill"
-  },
-  "use_high_contrast": {
-    "message": "Hohen Kontrast benutzen",
-    "description": "Use High Contrast"
   },
   "theme": {
     "message": "Farbschema",
@@ -313,54 +281,49 @@
     "message": "Dunkel",
     "description": "Dark theme"
   },
-  "theme_simple": {
-    "message": "Einfach",
-    "description": "Simple theme"
-  },
-  "theme_compact": {
-    "message": "Kompakt",
-    "description": "Compact theme"
-  },
   "theme_high_contrast": {
     "message": "Hoher Kontrast",
     "description": "High Contrast theme"
-  },
-  "theme_flat": {
-    "message": "Flach",
-    "description": "Flat theme"
-  },
-  "storage_sync_info": {
-    "message": "Automatische Sicherung auf Drittanbieter-Speicher.",
-    "description": "3rd party backup info"
-  },
-  "browser_sync": {
-    "message": "Browser-Synchronisation",
-    "description": "Storage location"
   },
   "sign_in": {
     "message": "Anmelden",
     "description": "Sign in to 3rd party storage services"
   },
-  "sign_in_business": {
-    "message": "Anmelden (Geschäftskonto)",
-    "description": "Sign in to 3rd party storage services"
-  },
-  "onedrive_business_perms": {
-    "message": "Warum benötigen Geschäftskonten mehr Berechtigungen?"
+  "create_account": {
+    "message": "Create account",
+    "description": "Create account"
   },
   "log_out": {
     "message": "Abmelden",
     "description": "Sign out of 3rd party storage services"
   },
-  "token_revoked": {
-    "message": "Es gab ein Problem beim Verbinden zu ihrem $SERVICE$ Konto, bitte melden sie sich neu an.",
-    "description": "Error authenticating to backup service. $SERVICE$ will be replaced with a proper noun (E.g.: 'Google Drive' or 'Dropbox')",
-    "placeholders": {
-      "service": {
-        "content": "$1",
-        "example": "Google Drive"
-      }
-    }
+  "account_sync": {
+    "message": "myAuth Account & Sync",
+    "description": "Account & Sync menu title"
+  },
+  "sync_now": {
+    "message": "Sync now",
+    "description": "Trigger sync"
+  },
+  "status_synced": {
+    "message": "Synced",
+    "description": "Vault is synced"
+  },
+  "status_syncing": {
+    "message": "Syncing...",
+    "description": "Vault is syncing"
+  },
+  "status_local_only": {
+    "message": "Local only",
+    "description": "Vault is stored locally only"
+  },
+  "status_offline": {
+    "message": "Offline",
+    "description": "Sync server unreachable"
+  },
+  "status_locked": {
+    "message": "Locked",
+    "description": "Vault locked"
   },
   "otp_unsupported_warn": {
     "message": "Du hast ein oder mehrere Steam- oder Blizzard-Konten. Unverschlüsselte Backups werden kein standardisiertes Backup-Format verwenden.",
@@ -369,10 +332,6 @@
   "otp_backup_inform": {
     "message": "Sie können Backups aus einigen anderen Anwendungen importieren.",
     "description": "Info text on import page"
-  },
-  "otp_backup_learn": {
-    "message": "Weitere Informationen",
-    "description": "learn more link on import page. Placed after otp_backup_inform"
   },
   "loading": {
     "message": "Laden..."
@@ -419,17 +378,20 @@
   "advisor_insight_password_not_set": {
     "message": "Lege ein Passwort zum Schutz deiner Daten fest."
   },
+  "advisor_insight_account_sync_not_enabled": {
+    "message": "Account sync is off. Codes added now are saved locally only. Sign in to sync across browsers."
+  },
   "advisor_insight_auto_lock_not_set": {
     "message": "Erlaube automatisches Sperren, um deine Daten zu schützen."
-  },
-  "advisor_insight_browser_sync_not_enabled": {
-    "message": "Browser-Synchronisation ist deaktiviert. Aktivieren erlaubt die Synchronisierung von Konten in Browsern."
   },
   "advisor_insight_auto_fill_not_enabled": {
     "message": "Autofill kann aktiviert werden, um automatisch Codes in Webseiten auszufüllen."
   },
   "advisor_insight_smart_filter_not_enabled": {
     "message": "Das Aktivieren von Smart Filter erlaubt schnellen Zugriff auf Konten."
+  },
+  "advisor_insight_duplicate_secrets": {
+    "message": "Duplicate OTP secrets found in your vault. Use Edit mode to remove redundant copies."
   },
   "show_all_insights": {
     "message": "Alle Warnungen anzeigen."
@@ -476,9 +438,6 @@
   "permission_storage": {
     "message": "Zugriff auf Browserspeicherung, um Kontodaten zu speichern."
   },
-  "permission_identity": {
-    "message": "Einloggen bei externen Speicherdiensten zulassen."
-  },
   "permission_alarms": {
     "message": "Allows auto-lock to work."
   },
@@ -494,23 +453,20 @@
   "permission_sync_clock": {
     "message": "Synchronisierung mit Google zulassen."
   },
-  "permission_dropbox": {
-    "message": "Backup auf Dropbox zulassen."
+  "permission_inline_autofill": {
+    "message": "Optional permission showing one-click inline 2FA autofill badges inside website verification fields."
   },
-  "permission_dropbox_cannot_revoke": {
-    "message": "Sie müssen zuerst das Dropbox-Backup deaktivieren."
+  "permission_identity": {
+    "message": "Einloggen bei externen Speicherdiensten zulassen."
   },
-  "permission_drive": {
-    "message": "Backup auf OneDrive zulassen."
+  "permission_side_panel": {
+    "message": "Allows docking myAuth in the browser Side Panel across Chrome, Edge, and Chromium browsers."
   },
-  "permission_drive_cannot_revoke": {
-    "message": "Sie müssen zuerst das Google-Backup deaktivieren."
+  "permission_google_apis": {
+    "message": "Communicates strictly with Google Drive AppData and Google OAuth endpoints for encrypted sync and token revocation."
   },
-  "permission_onedrive": {
-    "message": "Backup auf OneDrive zulassen."
-  },
-  "permission_onedrive_cannot_revoke": {
-    "message": "Sie müssen zuerst das OneDrive-Backup deaktivieren."
+  "permission_all_urls": {
+    "message": "Optional permission allowing QR code capture on any active tab when scanning from the Side Panel or Popup."
   },
   "permission_unknown_permission": {
     "message": "Unbekannte Berechtigung. Wenn Sie diese Nachricht sehen, senden Sie bitte einen Fehlerbericht."
@@ -518,42 +474,11 @@
   "phrase_wrong": {
     "message": "Password incorrect"
   },
+  "edit": {
+    "message": "Bearbeiten",
+    "description": "Edit"
+  },
   "activate_auto_filter": {
     "message": "Warning: Smart filter loosely matches the domain name to an account. Always verify that you are on the correct website before entering a code!"
-  },
-  "create_account": {
-    "message": "Create account",
-    "description": "Create account"
-  },
-  "account_sync": {
-    "message": "myAuth Account & Sync",
-    "description": "Account & Sync menu title"
-  },
-  "sync_now": {
-    "message": "Sync now",
-    "description": "Trigger sync"
-  },
-  "status_synced": {
-    "message": "Synced",
-    "description": "Vault is synced"
-  },
-  "status_syncing": {
-    "message": "Syncing...",
-    "description": "Vault is syncing"
-  },
-  "status_local_only": {
-    "message": "Local only",
-    "description": "Vault is stored locally only"
-  },
-  "status_offline": {
-    "message": "Offline",
-    "description": "Sync server unreachable"
-  },
-  "status_locked": {
-    "message": "Locked",
-    "description": "Vault locked"
-  },
-  "advisor_insight_account_sync_not_enabled": {
-    "message": "Account sync is off. Codes added now are saved locally only. Sign in to sync across browsers."
   }
 }

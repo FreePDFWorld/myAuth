@@ -43,7 +43,7 @@ myAuth auto-detects and validates backups before importing, with drag-and-drop f
 | **Generic / 1Password CSV & URI Text** | `.csv`, `.txt` (`otpauth://` lines) | Quoted RFC 4180 CSV parser + batch URI validator |
 | **myAuth Backups** | Full JSON (+ Folders), `otpauth://` `.txt`, Argon2/AES encrypted JSON | Native export & import |
 
-See [docs/IMPORT_GUIDE.md](docs/IMPORT_GUIDE.md) for step-by-step migration instructions from Android & desktop apps.
+See [docs/IMPORT_GUIDE.md](docs/IMPORT_GUIDE.md) for backup migration steps, [docs/PRIVACY_POLICY.md](docs/PRIVACY_POLICY.md) for the privacy policy, and [docs/CHROME_WEB_STORE_LISTING.md](docs/CHROME_WEB_STORE_LISTING.md) for Chrome Web Store submission copy and permission justifications.
 
 ---
 

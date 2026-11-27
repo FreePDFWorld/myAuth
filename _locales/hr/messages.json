@@ -8,8 +8,8 @@
     "description": "Extension Short Name."
   },
   "extDesc": {
-    "message": "myAuth generates and securely syncs two-factor authentication codes in your browser.",
-    "description": "Extension Description."
+    "message": "Two-factor authenticator (2FA) with local-first privacy, QR scanning, Android backup import, and encrypted Google Drive sync.",
+    "description": "Extension Description (max 132 chars for Chrome Web Store)."
   },
   "added": {
     "message": " je dodan.",
@@ -157,14 +157,6 @@
     "message": "Povratne informacije",
     "description": "Feedback."
   },
-  "translate": {
-    "message": "Prevedi",
-    "description": "Translate."
-  },
-  "source": {
-    "message": "Izvorni kod",
-    "description": "Source Code."
-  },
   "passphrase_info": {
     "message": "Upiši lozinku za dešifriranje podataka računa.",
     "description": "Passphrase Info"
@@ -173,17 +165,9 @@
     "message": "Sinkroniziraj sat s Google-om",
     "description": "Sync Clock"
   },
-  "remember_phrase": {
-    "message": "Zapamti lozinku",
-    "description": "Remember Passphrase"
-  },
   "clock_too_far_off": {
     "message": "Pažnja! Tvoj lokalni sat nije usklađen. Najmjesti ga prije nastavljanja.",
     "description": "Local Time is Too Far Off"
-  },
-  "remind_backup": {
-    "message": "Imaš sigurnosne kopije za tvoje račune? Spremi ih dok nije prekasno!",
-    "description": "Remind Backup"
   },
   "capture_failed": {
     "message": "Snimanje nije uspjelo. Ponovo učitaj stranicu i pokušaj ponovo.",
@@ -253,10 +237,6 @@
     "message": "Prikaži sve unose",
     "description": "Show all entries."
   },
-  "dropbox_risk": {
-    "message": "Upozorenje: sigurnose kopije nisu šifrirane. Koristi ih na vlastitu odgovornost.",
-    "description": "Backup risk warning."
-  },
   "import_error_password": {
     "message": "Za uvoz sigurnosnih kopija moraš upisati ispravnu lozinku.",
     "description": "Error password warning when import backups."
@@ -285,21 +265,9 @@
     "message": "Zaključaj",
     "description": "Lock accounts"
   },
-  "edit": {
-    "message": "Uredi",
-    "description": "Edit"
-  },
-  "manual_dropbox": {
-    "message": "Ručno spremljena sigurnosna kopija",
-    "description": "Manual backup"
-  },
   "use_autofill": {
     "message": "Koristi automatsko ispunjavanje",
     "description": "Use Autofill"
-  },
-  "use_high_contrast": {
-    "message": "Koristi visoki kontrast",
-    "description": "Use High Contrast"
   },
   "theme": {
     "message": "Tema",
@@ -313,54 +281,49 @@
     "message": "Tamna",
     "description": "Dark theme"
   },
-  "theme_simple": {
-    "message": "Jednostavna",
-    "description": "Simple theme"
-  },
-  "theme_compact": {
-    "message": "Kompaktna",
-    "description": "Compact theme"
-  },
   "theme_high_contrast": {
     "message": "Visoki kontrast",
     "description": "High Contrast theme"
-  },
-  "theme_flat": {
-    "message": "Plošna",
-    "description": "Flat theme"
-  },
-  "storage_sync_info": {
-    "message": "Automatski spremi sigurnosnu kopiju tvojih podataka u stranoj usluzi za spremanje podataka.",
-    "description": "3rd party backup info"
-  },
-  "browser_sync": {
-    "message": "Sinkronizacija preglednika",
-    "description": "Storage location"
   },
   "sign_in": {
     "message": "Prijavi se",
     "description": "Sign in to 3rd party storage services"
   },
-  "sign_in_business": {
-    "message": "Prijavi se (poslovno)",
-    "description": "Sign in to 3rd party storage services"
-  },
-  "onedrive_business_perms": {
-    "message": "Zašto poslovni računi zahtijevaju više dozvola?"
+  "create_account": {
+    "message": "Create account",
+    "description": "Create account"
   },
   "log_out": {
     "message": "Odjava",
     "description": "Sign out of 3rd party storage services"
   },
-  "token_revoked": {
-    "message": "Povezivanje na tvoj $SERVICE$ račun nije uspjelo. Prijavi se ponovo.",
-    "description": "Error authenticating to backup service. $SERVICE$ will be replaced with a proper noun (E.g.: 'Google Drive' or 'Dropbox')",
-    "placeholders": {
-      "service": {
-        "content": "$1",
-        "example": "Google Drive"
-      }
-    }
+  "account_sync": {
+    "message": "myAuth Account & Sync",
+    "description": "Account & Sync menu title"
+  },
+  "sync_now": {
+    "message": "Sync now",
+    "description": "Trigger sync"
+  },
+  "status_synced": {
+    "message": "Synced",
+    "description": "Vault is synced"
+  },
+  "status_syncing": {
+    "message": "Syncing...",
+    "description": "Vault is syncing"
+  },
+  "status_local_only": {
+    "message": "Local only",
+    "description": "Vault is stored locally only"
+  },
+  "status_offline": {
+    "message": "Offline",
+    "description": "Sync server unreachable"
+  },
+  "status_locked": {
+    "message": "Locked",
+    "description": "Vault locked"
   },
   "otp_unsupported_warn": {
     "message": "Imaš jedan ili više Steam ili Blizzard računa. Nešifrirane sigurnosne kopije neće koristiti standardni format sigurnosne kopije.",
@@ -369,10 +332,6 @@
   "otp_backup_inform": {
     "message": "Možeš uvesti sigurnosne kopije iz drugih aplikacija.",
     "description": "Info text on import page"
-  },
-  "otp_backup_learn": {
-    "message": "Saznaj više",
-    "description": "learn more link on import page. Placed after otp_backup_inform"
   },
   "loading": {
     "message": "Učitavanje …"
@@ -419,17 +378,20 @@
   "advisor_insight_password_not_set": {
     "message": "Postavi lozinku za zaštitu tvojih podataka."
   },
+  "advisor_insight_account_sync_not_enabled": {
+    "message": "Account sync is off. Codes added now are saved locally only. Sign in to sync across browsers."
+  },
   "advisor_insight_auto_lock_not_set": {
     "message": "Aktiviraj automatsko zaključavanje za zaštitu tvojih podataka."
-  },
-  "advisor_insight_browser_sync_not_enabled": {
-    "message": "Sinkronizacija preglednika je deaktivirana. Aktiviranje omogućuje sinkronizaciju računa u svim preglednicima."
   },
   "advisor_insight_auto_fill_not_enabled": {
     "message": "Automatsko ispunjavanje se može aktivirati za automatsko ispunjavanje kodova na web stranicama."
   },
   "advisor_insight_smart_filter_not_enabled": {
     "message": "Aktiviranje pametnog filtra omogućuje brzi pristup računima."
+  },
+  "advisor_insight_duplicate_secrets": {
+    "message": "Duplicate OTP secrets found in your vault. Use Edit mode to remove redundant copies."
   },
   "show_all_insights": {
     "message": "Prikaži sve obavijesti."
@@ -476,9 +438,6 @@
   "permission_storage": {
     "message": "Pristupi memoriji preglednika za spremanje podataka računa."
   },
-  "permission_identity": {
-    "message": "Dozvoljava prijavu na strane usluge spremanja podataka."
-  },
   "permission_alarms": {
     "message": "Omogućuje automatsko zaključavanje."
   },
@@ -494,23 +453,20 @@
   "permission_sync_clock": {
     "message": "Dozvoljava sinkroniziranje sata s Googleom."
   },
-  "permission_dropbox": {
-    "message": "Dozvoljava spremanje sigurnosne kopije na Dropboxu."
+  "permission_inline_autofill": {
+    "message": "Optional permission showing one-click inline 2FA autofill badges inside website verification fields."
   },
-  "permission_dropbox_cannot_revoke": {
-    "message": "Najprije moraš deaktivirati Dropbox sigurnosne kopije."
+  "permission_identity": {
+    "message": "Dozvoljava prijavu na strane usluge spremanja podataka."
   },
-  "permission_drive": {
-    "message": "Dozvoljava spremanje sigurnosne kopije na Google Driveu."
+  "permission_side_panel": {
+    "message": "Allows docking myAuth in the browser Side Panel across Chrome, Edge, and Chromium browsers."
   },
-  "permission_drive_cannot_revoke": {
-    "message": "Najprije moraš deaktivirati Google Drive sigurnosne kopije."
+  "permission_google_apis": {
+    "message": "Communicates strictly with Google Drive AppData and Google OAuth endpoints for encrypted sync and token revocation."
   },
-  "permission_onedrive": {
-    "message": "Dozvoljava spremanje sigurnosne kopije na OneDriveu."
-  },
-  "permission_onedrive_cannot_revoke": {
-    "message": "Najprije moraš deaktivirati OneDrive sigurnosne kopije."
+  "permission_all_urls": {
+    "message": "Optional permission allowing QR code capture on any active tab when scanning from the Side Panel or Popup."
   },
   "permission_unknown_permission": {
     "message": "Nepoznata dozvola. Ako vidiš ovu poruku pošalji izvještaj o grešci."
@@ -518,42 +474,11 @@
   "phrase_wrong": {
     "message": "Neispravna lozinka"
   },
+  "edit": {
+    "message": "Uredi",
+    "description": "Edit"
+  },
   "activate_auto_filter": {
     "message": "Upozorenje: Pametni filtar slabo povezuje naziv domene s računom. Prije unosa koda uvijek provjerite jeste li na ispravnoj web stranici!"
-  },
-  "create_account": {
-    "message": "Create account",
-    "description": "Create account"
-  },
-  "account_sync": {
-    "message": "myAuth Account & Sync",
-    "description": "Account & Sync menu title"
-  },
-  "sync_now": {
-    "message": "Sync now",
-    "description": "Trigger sync"
-  },
-  "status_synced": {
-    "message": "Synced",
-    "description": "Vault is synced"
-  },
-  "status_syncing": {
-    "message": "Syncing...",
-    "description": "Vault is syncing"
-  },
-  "status_local_only": {
-    "message": "Local only",
-    "description": "Vault is stored locally only"
-  },
-  "status_offline": {
-    "message": "Offline",
-    "description": "Sync server unreachable"
-  },
-  "status_locked": {
-    "message": "Locked",
-    "description": "Vault locked"
-  },
-  "advisor_insight_account_sync_not_enabled": {
-    "message": "Account sync is off. Codes added now are saved locally only. Sign in to sync across browsers."
   }
 }

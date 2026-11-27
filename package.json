@@ -1,7 +1,7 @@
 {
   "name": "myauth-extension",
   "version": "1.0.0",
-  "description": "myAuth generates and securely syncs 2-Step Verification codes in your browser.",
+  "description": "Two-factor authenticator (2FA) extension with local-first privacy, QR scanning, Android backup import, and encrypted Google Drive sync.",
   "scripts": {
     "compile": "bash scripts/build.sh firefox",
     "dev:chrome": "npm run pretest && webpack --config ./webpack.watch.js",

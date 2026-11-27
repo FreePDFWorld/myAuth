@@ -8,8 +8,8 @@
     "description": "Extension Short Name."
   },
   "extDesc": {
-    "message": "myAuth generates and securely syncs two-factor authentication codes in your browser.",
-    "description": "Extension Description."
+    "message": "Two-factor authenticator (2FA) with local-first privacy, QR scanning, Android backup import, and encrypted Google Drive sync.",
+    "description": "Extension Description (max 132 chars for Chrome Web Store)."
   },
   "added": {
     "message": " जोड़ दिया गया है।",
@@ -157,14 +157,6 @@
     "message": "प्रतिपुष्टि",
     "description": "Feedback."
   },
-  "translate": {
-    "message": "अनुवाद करें",
-    "description": "Translate."
-  },
-  "source": {
-    "message": "सोर्स कोड",
-    "description": "Source Code."
-  },
   "passphrase_info": {
     "message": "खाता डेटा डिक्रिप्ट करने के लिए पासवर्ड दर्ज करें।",
     "description": "Passphrase Info"
@@ -173,17 +165,9 @@
     "message": "घड़ी को Google के साथ सिंक करें",
     "description": "Sync Clock"
   },
-  "remember_phrase": {
-    "message": "पासवर्ड याद रखें",
-    "description": "Remember Passphrase"
-  },
   "clock_too_far_off": {
     "message": "आपकी स्थानीय घड़ी बहुत दूर है, कृपया जारी रखने से पहले इसे ठीक कर लें।",
     "description": "Local Time is Too Far Off"
-  },
-  "remind_backup": {
-    "message": "क्या आपके पास अपने खातों का बैकअप है?",
-    "description": "Remind Backup"
   },
   "capture_failed": {
     "message": "कैप्चर विफल, कृपया पृष्ठ को पुनः लोड करें और पुनः प्रयास करें।",
@@ -253,10 +237,6 @@
     "message": "सभी प्रविष्टियाँ दिखाएँ",
     "description": "Show all entries."
   },
-  "dropbox_risk": {
-    "message": "चेतावनी: बैकअप अनएन्क्रिप्टेड हैं। अपने जोखिम पार इस्तेमाल करें।",
-    "description": "Backup risk warning."
-  },
   "import_error_password": {
     "message": "बैकअप आयात करने के लिए आपको सही पासवर्ड प्रदान करना होगा।",
     "description": "Error password warning when import backups."
@@ -285,21 +265,9 @@
     "message": "लॉक करें",
     "description": "Lock accounts"
   },
-  "edit": {
-    "message": "संपादित",
-    "description": "Edit"
-  },
-  "manual_dropbox": {
-    "message": "मैनुअल बैकअप I",
-    "description": "Manual backup"
-  },
   "use_autofill": {
     "message": "स्वतः भरण का उपयोग करें",
     "description": "Use Autofill"
-  },
-  "use_high_contrast": {
-    "message": "अधिक कंट्रास्ट",
-    "description": "Use High Contrast"
   },
   "theme": {
     "message": "थीम",
@@ -313,54 +281,49 @@
     "message": "डार्क",
     "description": "Dark theme"
   },
-  "theme_simple": {
-    "message": "सरल",
-    "description": "Simple theme"
-  },
-  "theme_compact": {
-    "message": "सघन",
-    "description": "Compact theme"
-  },
   "theme_high_contrast": {
     "message": "अधिक कंट्रास्ट",
     "description": "High Contrast theme"
-  },
-  "theme_flat": {
-    "message": "सपाट",
-    "description": "Flat theme"
-  },
-  "storage_sync_info": {
-    "message": "अपने डेटा को तृतीय पक्ष संग्रहण सेवाओं में स्वचालित रूप से बैकअप लें।",
-    "description": "3rd party backup info"
-  },
-  "browser_sync": {
-    "message": "ब्राउज़र सिंक",
-    "description": "Storage location"
   },
   "sign_in": {
     "message": "अंदर आएं",
     "description": "Sign in to 3rd party storage services"
   },
-  "sign_in_business": {
-    "message": "साइन इन करें (व्यवसाय)",
-    "description": "Sign in to 3rd party storage services"
-  },
-  "onedrive_business_perms": {
-    "message": "व्यावसायिक खातों को अधिक अनुमतियों की आवश्यकता क्यों होती है?"
+  "create_account": {
+    "message": "Create account",
+    "description": "Create account"
   },
   "log_out": {
     "message": "लॉगआउट",
     "description": "Sign out of 3rd party storage services"
   },
-  "token_revoked": {
-    "message": "आपके $SERVICE$ खाते से कनेक्ट होने में एक समस्या थी, कृपया फिर से साइन इन करें।",
-    "description": "Error authenticating to backup service. $SERVICE$ will be replaced with a proper noun (E.g.: 'Google Drive' or 'Dropbox')",
-    "placeholders": {
-      "service": {
-        "content": "$1",
-        "example": "Google Drive"
-      }
-    }
+  "account_sync": {
+    "message": "myAuth Account & Sync",
+    "description": "Account & Sync menu title"
+  },
+  "sync_now": {
+    "message": "Sync now",
+    "description": "Trigger sync"
+  },
+  "status_synced": {
+    "message": "Synced",
+    "description": "Vault is synced"
+  },
+  "status_syncing": {
+    "message": "Syncing...",
+    "description": "Vault is syncing"
+  },
+  "status_local_only": {
+    "message": "Local only",
+    "description": "Vault is stored locally only"
+  },
+  "status_offline": {
+    "message": "Offline",
+    "description": "Sync server unreachable"
+  },
+  "status_locked": {
+    "message": "Locked",
+    "description": "Vault locked"
   },
   "otp_unsupported_warn": {
     "message": "आपके पास एक या अधिक स्टीम या बर्फ़ीला तूफ़ान खाते हैं। अनएन्क्रिप्टेड बैकअप मानकीकृत बैकअप प्रारूप का उपयोग नहीं करेंगे।",
@@ -369,10 +332,6 @@
   "otp_backup_inform": {
     "message": "आप कुछ अन्य एप्लिकेशन से बैकअप आयात कर सकते हैं।",
     "description": "Info text on import page"
-  },
-  "otp_backup_learn": {
-    "message": "और अधिक जानें",
-    "description": "learn more link on import page. Placed after otp_backup_inform"
   },
   "loading": {
     "message": "लोड हो रहा है..."
@@ -419,17 +378,20 @@
   "advisor_insight_password_not_set": {
     "message": "अपने डेटा की सुरक्षा के लिए एक पासवर्ड सेट करें।"
   },
+  "advisor_insight_account_sync_not_enabled": {
+    "message": "Account sync is off. Codes added now are saved locally only. Sign in to sync across browsers."
+  },
   "advisor_insight_auto_lock_not_set": {
     "message": "अपने डेटा की सुरक्षा के लिए ऑटो-लॉक सक्षम करें।"
-  },
-  "advisor_insight_browser_sync_not_enabled": {
-    "message": "ब्राउज़र सिंक अक्षम है। इसे सक्षम करने से खातों को सभी ब्राउज़रों में समन्वयित किया जा सकता है।"
   },
   "advisor_insight_auto_fill_not_enabled": {
     "message": "वेबसाइटों में स्वचालित रूप से कोड भरने के लिए स्वतः भरण को सक्षम किया जा सकता है।"
   },
   "advisor_insight_smart_filter_not_enabled": {
     "message": "स्मार्ट फ़िल्टर को सक्षम करने से खातों तक त्वरित पहुँच की अनुमति मिलती है।"
+  },
+  "advisor_insight_duplicate_secrets": {
+    "message": "Duplicate OTP secrets found in your vault. Use Edit mode to remove redundant copies."
   },
   "show_all_insights": {
     "message": "सभी अंतर्दृष्टि दिखाएं।"
@@ -476,9 +438,6 @@
   "permission_storage": {
     "message": "खाता डेटा संग्रहीत करने के लिए ब्राउज़र संग्रहण तक पहुंच।"
   },
-  "permission_identity": {
-    "message": "तृतीय पक्ष संग्रहण सेवाओं में साइन इन करने की अनुमति देता है।"
-  },
   "permission_alarms": {
     "message": "Allows auto-lock to work."
   },
@@ -494,23 +453,20 @@
   "permission_sync_clock": {
     "message": "घड़ी को Google के साथ सिंक करने की अनुमति देता है।"
   },
-  "permission_dropbox": {
-    "message": "Dropbox बैकअप की अनुमति देता है"
+  "permission_inline_autofill": {
+    "message": "Optional permission showing one-click inline 2FA autofill badges inside website verification fields."
   },
-  "permission_dropbox_cannot_revoke": {
-    "message": "आपको पहले Dropbox बैकअप को अक्षम करना होगा।"
+  "permission_identity": {
+    "message": "तृतीय पक्ष संग्रहण सेवाओं में साइन इन करने की अनुमति देता है।"
   },
-  "permission_drive": {
-    "message": "Google Drive पर बैकअप की अनुमति देता है।"
+  "permission_side_panel": {
+    "message": "Allows docking myAuth in the browser Side Panel across Chrome, Edge, and Chromium browsers."
   },
-  "permission_drive_cannot_revoke": {
-    "message": "आपको पहले Google Drive बैकअप को अक्षम करना होगा।"
+  "permission_google_apis": {
+    "message": "Communicates strictly with Google Drive AppData and Google OAuth endpoints for encrypted sync and token revocation."
   },
-  "permission_onedrive": {
-    "message": "OneDrive पर बैकअप की अनुमति देता है।"
-  },
-  "permission_onedrive_cannot_revoke": {
-    "message": "आपको पहले OneDrive बैकअप को अक्षम करना होगा।"
+  "permission_all_urls": {
+    "message": "Optional permission allowing QR code capture on any active tab when scanning from the Side Panel or Popup."
   },
   "permission_unknown_permission": {
     "message": "अज्ञात अनुमति। यदि आप यह संदेश देखते हैं, तो कृपया एक बग रिपोर्ट भेजें।"
@@ -518,42 +474,11 @@
   "phrase_wrong": {
     "message": "Password incorrect"
   },
+  "edit": {
+    "message": "संपादित",
+    "description": "Edit"
+  },
   "activate_auto_filter": {
     "message": "Warning: Smart filter loosely matches the domain name to an account. Always verify that you are on the correct website before entering a code!"
-  },
-  "create_account": {
-    "message": "Create account",
-    "description": "Create account"
-  },
-  "account_sync": {
-    "message": "myAuth Account & Sync",
-    "description": "Account & Sync menu title"
-  },
-  "sync_now": {
-    "message": "Sync now",
-    "description": "Trigger sync"
-  },
-  "status_synced": {
-    "message": "Synced",
-    "description": "Vault is synced"
-  },
-  "status_syncing": {
-    "message": "Syncing...",
-    "description": "Vault is syncing"
-  },
-  "status_local_only": {
-    "message": "Local only",
-    "description": "Vault is stored locally only"
-  },
-  "status_offline": {
-    "message": "Offline",
-    "description": "Sync server unreachable"
-  },
-  "status_locked": {
-    "message": "Locked",
-    "description": "Vault locked"
-  },
-  "advisor_insight_account_sync_not_enabled": {
-    "message": "Account sync is off. Codes added now are saved locally only. Sign in to sync across browsers."
   }
 }

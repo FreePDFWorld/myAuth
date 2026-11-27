@@ -8,8 +8,8 @@
     "description": "Extension Short Name."
   },
   "extDesc": {
-    "message": "myAuth generates and securely syncs two-factor authentication codes in your browser.",
-    "description": "Extension Description."
+    "message": "Two-factor authenticator (2FA) with local-first privacy, QR scanning, Android backup import, and encrypted Google Drive sync.",
+    "description": "Extension Description (max 132 chars for Chrome Web Store)."
   },
   "added": {
     "message": " დაემატა.",
@@ -157,14 +157,6 @@
     "message": "უკუკავშირი",
     "description": "Feedback."
   },
-  "translate": {
-    "message": "თარგმნა",
-    "description": "Translate."
-  },
-  "source": {
-    "message": "წყაროს კოდი",
-    "description": "Source Code."
-  },
   "passphrase_info": {
     "message": "შეიყვანეთ პაროლი ანგარიშის მონაცემების გასაშიფრად.",
     "description": "Passphrase Info"
@@ -173,17 +165,9 @@
     "message": "საათის Google-თან სინქრონიზაცია",
     "description": "Sync Clock"
   },
-  "remember_phrase": {
-    "message": "პაროლის დამახსოვრება",
-    "description": "Remember Passphrase"
-  },
   "clock_too_far_off": {
     "message": "ყურადღება! თქვენი ადგილობრივი დრო არასწორია. გაგრძელებამდე, გთხოვთ, გაასწოროთ საათი.",
     "description": "Local Time is Too Far Off"
-  },
-  "remind_backup": {
-    "message": "გაქვთ თუ არა ანგარიშებისთვის სარეზერვო ასლი? არ დაელოდოთ, სანამ დაგვიანებული არაა!",
-    "description": "Remind Backup"
   },
   "capture_failed": {
     "message": "გადაღება ვერ მოხერხდა, გთხოვთ, გადატვირთოთ გვერდი და სცადოთ ხელახლა.",
@@ -253,10 +237,6 @@
     "message": "ყველა ჩანაწერის ჩვენება",
     "description": "Show all entries."
   },
-  "dropbox_risk": {
-    "message": "გაფრთხილება: სარეზერვო ასლები არ არის დაშიფრული. გამოიყენეთ საკუთარი რისკის ქვეშ.",
-    "description": "Backup risk warning."
-  },
   "import_error_password": {
     "message": "სარეზერვო ასლების იმპორტირებისთვის, უნდა მიუთითოთ სწორი პაროლი.",
     "description": "Error password warning when import backups."
@@ -285,21 +265,9 @@
     "message": "დაბლოკვა",
     "description": "Lock accounts"
   },
-  "edit": {
-    "message": "რედაქტირება",
-    "description": "Edit"
-  },
-  "manual_dropbox": {
-    "message": "მექანიკური სარეზერვო ასლი",
-    "description": "Manual backup"
-  },
   "use_autofill": {
     "message": "ავტომატური შევსების გამოყენება",
     "description": "Use Autofill"
-  },
-  "use_high_contrast": {
-    "message": "მაღალი კონტრასტის გამოყენება",
-    "description": "Use High Contrast"
   },
   "theme": {
     "message": "თემა",
@@ -313,54 +281,49 @@
     "message": "მუქი",
     "description": "Dark theme"
   },
-  "theme_simple": {
-    "message": "მარტივი",
-    "description": "Simple theme"
-  },
-  "theme_compact": {
-    "message": "კომპაქტური",
-    "description": "Compact theme"
-  },
   "theme_high_contrast": {
     "message": "მაღალი კონტრასტი",
     "description": "High Contrast theme"
-  },
-  "theme_flat": {
-    "message": "სწორი",
-    "description": "Flat theme"
-  },
-  "storage_sync_info": {
-    "message": "ავტომატურად შექმენით თქვენი მონაცემების სარეზერვო ასლი მესამე მხარის შენახვის სერვისებში.",
-    "description": "3rd party backup info"
-  },
-  "browser_sync": {
-    "message": "ბრაუზერის სინქრონიზაცია",
-    "description": "Storage location"
   },
   "sign_in": {
     "message": "შესვლა",
     "description": "Sign in to 3rd party storage services"
   },
-  "sign_in_business": {
-    "message": "შესვლა (ბიზნესი)",
-    "description": "Sign in to 3rd party storage services"
-  },
-  "onedrive_business_perms": {
-    "message": "რატომ მოითხოვს ბიზნეს ანგარიშები მეტ ნებართვას?"
+  "create_account": {
+    "message": "Create account",
+    "description": "Create account"
   },
   "log_out": {
     "message": "გამოსვლა",
     "description": "Sign out of 3rd party storage services"
   },
-  "token_revoked": {
-    "message": "თქვენს $SERVICE$ ანგარიშთან დაკავშირებისას წარმოიშვა პრობლემა, გთხოვთ, შეხვიდეთ ხელახლა.",
-    "description": "Error authenticating to backup service. $SERVICE$ will be replaced with a proper noun (E.g.: 'Google Drive' or 'Dropbox')",
-    "placeholders": {
-      "service": {
-        "content": "$1",
-        "example": "Google Drive"
-      }
-    }
+  "account_sync": {
+    "message": "myAuth Account & Sync",
+    "description": "Account & Sync menu title"
+  },
+  "sync_now": {
+    "message": "Sync now",
+    "description": "Trigger sync"
+  },
+  "status_synced": {
+    "message": "Synced",
+    "description": "Vault is synced"
+  },
+  "status_syncing": {
+    "message": "Syncing...",
+    "description": "Vault is syncing"
+  },
+  "status_local_only": {
+    "message": "Local only",
+    "description": "Vault is stored locally only"
+  },
+  "status_offline": {
+    "message": "Offline",
+    "description": "Sync server unreachable"
+  },
+  "status_locked": {
+    "message": "Locked",
+    "description": "Vault locked"
   },
   "otp_unsupported_warn": {
     "message": "თქვენ გაქვთ ერთი ან მეტი Steam ან Blizzard ანგარიში. დაუშიფრავი სარეზერვო ასლების შემთხვევაში არ მოხდება სტანდარტიზირებული სარეზერვო ასლის ფორმატის გამოყენება.",
@@ -369,10 +332,6 @@
   "otp_backup_inform": {
     "message": "თქვენ შეგიძლიათ სარეზერვო ასლების იმპორტირება სხვა აპლიკაციიდან.",
     "description": "Info text on import page"
-  },
-  "otp_backup_learn": {
-    "message": "შეიტყვეთ მეტი",
-    "description": "learn more link on import page. Placed after otp_backup_inform"
   },
   "loading": {
     "message": "იტვირთება..."
@@ -419,17 +378,20 @@
   "advisor_insight_password_not_set": {
     "message": "დააყენეთ პაროლი თქვენი მონაცემების დასაცავად."
   },
+  "advisor_insight_account_sync_not_enabled": {
+    "message": "Account sync is off. Codes added now are saved locally only. Sign in to sync across browsers."
+  },
   "advisor_insight_auto_lock_not_set": {
     "message": "ჩართეთ ავტომატური დაბლოკვა თქვენი მონაცემების დასაცავად."
-  },
-  "advisor_insight_browser_sync_not_enabled": {
-    "message": "ბრაუზერის სინქრონიზაცია გამორთულია. მისი ჩართვა საშუალებას იძლევა, მოხდეს ანგარიშების სინქრონიზაცია ბრაუზერებს შორის."
   },
   "advisor_insight_auto_fill_not_enabled": {
     "message": "ავტომატური შევსების ჩართვა შესაძლებელია ვებსაიტებში კოდების ავტომატური შევსებისთვის."
   },
   "advisor_insight_smart_filter_not_enabled": {
     "message": "ჭკვიანი ფილტრის ჩართვა საშუალებას გაძლევთ გქონდეთ სწრაფი წვდომა ანგარიშებზე."
+  },
+  "advisor_insight_duplicate_secrets": {
+    "message": "Duplicate OTP secrets found in your vault. Use Edit mode to remove redundant copies."
   },
   "show_all_insights": {
     "message": "ყველა მოქმედების ჩვენება."
@@ -476,9 +438,6 @@
   "permission_storage": {
     "message": "წვდომა ბრაუზერის შენახვის ადგილზე ანგარიშის ინფორმაციის შესანახად."
   },
-  "permission_identity": {
-    "message": "საშუალებას გაძლევთ შეხვიდეთ მესამე მხარის შენახვის სერვისებში."
-  },
   "permission_alarms": {
     "message": "Allows auto-lock to work."
   },
@@ -494,23 +453,20 @@
   "permission_sync_clock": {
     "message": "საშუალებას გაძლევთ, მოახდინოთ დროის სინქრონიზაცია Google-თან."
   },
-  "permission_dropbox": {
-    "message": "საშუალებას გაძლევთ, შექმნათ სარეზერვო ასლი Dropbox-ში."
+  "permission_inline_autofill": {
+    "message": "Optional permission showing one-click inline 2FA autofill badges inside website verification fields."
   },
-  "permission_dropbox_cannot_revoke": {
-    "message": "თავდაპირველად, უნდა გამორთოთ Dropbox-ში სარეზერვო ასლის შექმნა."
+  "permission_identity": {
+    "message": "საშუალებას გაძლევთ შეხვიდეთ მესამე მხარის შენახვის სერვისებში."
   },
-  "permission_drive": {
-    "message": "საშუალებას გაძლევთ, შექმნათ სარეზერვო ასლი Google Drive-ში."
+  "permission_side_panel": {
+    "message": "Allows docking myAuth in the browser Side Panel across Chrome, Edge, and Chromium browsers."
   },
-  "permission_drive_cannot_revoke": {
-    "message": "თავდაპირველად, უნდა გამორთოთ Google Drive-ში სარეზერვო ასლის შექმნა."
+  "permission_google_apis": {
+    "message": "Communicates strictly with Google Drive AppData and Google OAuth endpoints for encrypted sync and token revocation."
   },
-  "permission_onedrive": {
-    "message": "საშუალებას გაძლევთ, შექმნათ სარეზერვო ასლი OneDrive-ში."
-  },
-  "permission_onedrive_cannot_revoke": {
-    "message": "თავდაპირველად, უნდა გამორთოთ OneDrive-ში სარეზერვო ასლის შექმნა."
+  "permission_all_urls": {
+    "message": "Optional permission allowing QR code capture on any active tab when scanning from the Side Panel or Popup."
   },
   "permission_unknown_permission": {
     "message": "უცნობი ნებართვა. თუ ამ შეტყობინებას ხედავთ, გთხოვთ, შეგვატყობინოთ პრობლემის შესახებ."
@@ -518,42 +474,11 @@
   "phrase_wrong": {
     "message": "Password incorrect"
   },
+  "edit": {
+    "message": "რედაქტირება",
+    "description": "Edit"
+  },
   "activate_auto_filter": {
     "message": "Warning: Smart filter loosely matches the domain name to an account. Always verify that you are on the correct website before entering a code!"
-  },
-  "create_account": {
-    "message": "Create account",
-    "description": "Create account"
-  },
-  "account_sync": {
-    "message": "myAuth Account & Sync",
-    "description": "Account & Sync menu title"
-  },
-  "sync_now": {
-    "message": "Sync now",
-    "description": "Trigger sync"
-  },
-  "status_synced": {
-    "message": "Synced",
-    "description": "Vault is synced"
-  },
-  "status_syncing": {
-    "message": "Syncing...",
-    "description": "Vault is syncing"
-  },
-  "status_local_only": {
-    "message": "Local only",
-    "description": "Vault is stored locally only"
-  },
-  "status_offline": {
-    "message": "Offline",
-    "description": "Sync server unreachable"
-  },
-  "status_locked": {
-    "message": "Locked",
-    "description": "Vault locked"
-  },
-  "advisor_insight_account_sync_not_enabled": {
-    "message": "Account sync is off. Codes added now are saved locally only. Sign in to sync across browsers."
   }
 }
