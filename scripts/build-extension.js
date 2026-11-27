@@ -71,6 +71,7 @@ function buildExtension(targetArg = "chrome") {
 
   rmrf(path.join(root, "build"));
   rmrf(path.join(root, "dist"));
+  rmrf(path.join(root, "css"));
   rmrf(path.join(root, "test"));
 
   console.log(`Compiling myAuth extension production bundle (${targets.join(", ")})...`);

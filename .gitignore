@@ -15,3 +15,4 @@ view/licenses.html
 scripts/authenticator-build-key
 scripts/test-runner.js
 tests/dist
+release
