@@ -1,7 +1,28 @@
 <template>
-  <div id="import" class="theme-normal">
-    <div v-if="!shouldShowPassphrase">
-      <div class="import_tab">
+  <div id="import" class="theme-normal ma-page">
+    <header class="ma-page-header">
+      <div class="ma-page-brand">
+        <IconBrandMark class="ma-brand-logo" />
+        <div>
+          <h1>{{ i18n.extName }} &middot; {{ i18n.import_backup }}</h1>
+          <p>{{ i18n.otp_backup_inform }}</p>
+        </div>
+      </div>
+    </header>
+
+    <div class="ma-page-card" v-if="!shouldShowPassphrase">
+      <div class="ma-import-badges">
+        <span class="ma-import-badge">Google Authenticator</span>
+        <span class="ma-import-badge">Aegis (Plain &amp; Encrypted)</span>
+        <span class="ma-import-badge">2FAS (.2fas)</span>
+        <span class="ma-import-badge">andOTP / Stratum</span>
+        <span class="ma-import-badge">FreeOTP+</span>
+        <span class="ma-import-badge">Proton</span>
+        <span class="ma-import-badge">Bitwarden</span>
+        <span class="ma-import-badge">LastPass</span>
+        <span class="ma-import-badge">CSV &amp; otpauth://</span>
+      </div>
+      <div class="import_tab ma-segmented-lg">
         <input
           type="radio"
           id="import_file_radio"
@@ -24,17 +45,13 @@
         />
         <label for="import_code_radio">{{ i18n.import_backup_code }}</label>
       </div>
-      <div>
-        <p id="import_info">
-          {{ i18n.otp_backup_inform }}
-          <a href="https://otp.ee/otpbackup" target="_blank">{{
-            i18n.otp_backup_learn
-          }}</a>
-        </p>
+
+      <div class="ma-page-content">
+        <component v-bind:is="importType" />
       </div>
-      <component v-bind:is="importType" />
     </div>
-    <div v-if="shouldShowPassphrase" class="error_password">
+
+    <div v-if="shouldShowPassphrase" class="ma-page-card error_password">
       {{ i18n.import_error_password }}
     </div>
   </div>
@@ -44,6 +61,7 @@ import Vue from "vue";
 import FileImport from "./Import/FileImport.vue";
 import QrImport from "./Import/QrImport.vue";
 import TextImport from "./Import/TextImport.vue";
+import IconBrandMark from "../../svg/brand-mark.svg";
 
 export default Vue.extend({
   data: function () {
@@ -53,21 +71,21 @@ export default Vue.extend({
       : "FileImport";
     return {
       importType,
-      shouldShowPassphrase: shouldShowPassphrase(this.$entries),
+      shouldShowPassphrase:
+        Boolean(this.$vaultLocked) || shouldShowPassphrase(this.$entries),
     };
   },
   components: {
     FileImport,
     QrImport,
     TextImport,
+    IconBrandMark,
   },
   mounted() {
     chrome.runtime.onMessage.addListener((event) => {
       if (event.action === "stopImport") {
         this.shouldShowPassphrase = true;
       }
-
-      // https://stackoverflow.com/a/56483156
       return true;
     });
   },

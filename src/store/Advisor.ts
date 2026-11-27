@@ -1,6 +1,7 @@
 import { EntryStorage } from "../models/storage";
 import { InsightLevel, AdvisorInsight } from "../models/advisor";
-import { StorageLocation, UserSettings } from "../models/settings";
+import { UserSettings } from "../models/settings";
+import { getAccountSession } from "../models/syncStorage";
 
 const insightsData: AdvisorInsightInterface[] = [
   {
@@ -8,8 +9,23 @@ const insightsData: AdvisorInsightInterface[] = [
     level: InsightLevel.danger,
     description: chrome.i18n.getMessage("advisor_insight_password_not_set"),
     validation: async () => {
+      const account = await getAccountSession();
+      if (account) {
+        return false;
+      }
       const hasEncryptedEntry = await EntryStorage.hasEncryptionKey();
       return !hasEncryptedEntry;
+    },
+  },
+  {
+    id: "accountSyncNotEnabled",
+    level: InsightLevel.info,
+    description: chrome.i18n.getMessage(
+      "advisor_insight_account_sync_not_enabled"
+    ),
+    validation: async () => {
+      const account = await getAccountSession();
+      return !account;
     },
   },
   {
@@ -19,19 +35,11 @@ const insightsData: AdvisorInsightInterface[] = [
     validation: async () => {
       await UserSettings.updateItems();
       const hasEncryptedEntry = await EntryStorage.hasEncryptionKey();
-      return hasEncryptedEntry && !Number(UserSettings.items.autolock);
-    },
-  },
-  {
-    id: "browserSyncNotEnabled",
-    level: InsightLevel.info,
-    description: chrome.i18n.getMessage(
-      "advisor_insight_browser_sync_not_enabled"
-    ),
-    validation: async () => {
-      await UserSettings.updateItems();
-      const storageArea = UserSettings.items.storageLocation;
-      return storageArea !== StorageLocation.Sync;
+      const account = await getAccountSession();
+      return (
+        (hasEncryptedEntry || Boolean(account)) &&
+        UserSettings.items.autolock === 0
+      );
     },
   },
   {
@@ -54,6 +62,26 @@ const insightsData: AdvisorInsightInterface[] = [
     validation: async () => {
       await UserSettings.updateItems();
       return UserSettings.items.smartFilter === false;
+    },
+  },
+  {
+    id: "duplicateSecrets",
+    level: InsightLevel.warning,
+    description:
+      chrome.i18n.getMessage("advisor_insight_duplicate_secrets") ||
+      "Duplicate OTP secrets found. Review duplicate entries in your list to keep your vault clean.",
+    validation: async () => {
+      const entries = await EntryStorage.get();
+      const seen = new Set<string>();
+      for (const e of entries) {
+        if (!e.secret) continue;
+        const normalized = e.secret.replace(/[\s=-]+/g, "").toUpperCase();
+        if (seen.has(normalized)) {
+          return true;
+        }
+        seen.add(normalized);
+      }
+      return false;
     },
   },
 ];

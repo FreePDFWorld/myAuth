@@ -1,0 +1,31 @@
+myAuth — Third-Party Software & Asset Notices
+==============================================
+
+This project incorporates upstream work and open-source software components
+distributed under their respective licenses:
+
+1. Upstream Project
+   - Authenticator Extension (MIT License)
+   - Copyright (c) 2017-2025 Authenticator Extension
+
+2. Bundled Fonts
+   - Droid Sans Mono — Copyright Steve Matteson
+   - Licensed under the Apache License, Version 2.0
+
+3. Runtime Dependencies (Chrome Extension & Sync Server)
+   - Vue / Vuex (MIT License)
+   - argon2-browser (MIT License)
+   - crypto-js (MIT License)
+   - jsqr (Apache-2.0 License)
+   - qrcode-generator (MIT License)
+   - qrcode-reader (MIT License)
+   - node-gost-crypto (MIT License)
+   - vue2-dragula (MIT License)
+   - lodash (MIT License)
+
+4. Clean-Room Specification Implementations in myAuth
+   - RFC 6238 (TOTP), RFC 4226 (HOTP), RFC 7914 (scrypt), RFC 5869 (HKDF)
+   - Web Cryptography API (PBKDF2-SHA256, AES-256-GCM)
+
+For full license texts of all installed npm packages, open `view/licenses.html`
+from Settings -> About inside the myAuth extension, or run `npm run build:chrome`.

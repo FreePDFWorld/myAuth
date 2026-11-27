@@ -1,16 +1,24 @@
 <template>
-  <div>
-    <h2>{{ i18n.delete_all }}</h2>
-    <p>{{ i18n.delete_all_warning }}</p>
-    <input type="checkbox" id="checkbox" v-model="deleteConfirm" />
-    <label for="checkbox">{{ i18n.confirm_delete_all }}</label>
-    <br />
-    <br />
-    <button v-on:click="deleteEverything()" v-bind:disabled="!deleteConfirm">
-      {{ i18n.delete_all }}
-    </button>
-    <br />
-    <p v-show="deleteComplete">{{ i18n.updateSuccess }}</p>
+  <div class="ma-options-shell">
+    <div class="ma-options-card">
+      <h2>{{ i18n.delete_all }}</h2>
+      <p class="ma-options-warn">{{ i18n.delete_all_warning }}</p>
+      <label class="ma-options-check" for="checkbox">
+        <input type="checkbox" id="checkbox" v-model="deleteConfirm" />
+        <span>{{ i18n.confirm_delete_all }}</span>
+      </label>
+      <button
+        type="button"
+        class="ma-options-danger-btn"
+        v-on:click="deleteEverything()"
+        v-bind:disabled="!deleteConfirm"
+      >
+        {{ i18n.delete_all }}
+      </button>
+      <p class="ma-options-success" v-show="deleteComplete">
+        {{ i18n.updateSuccess }}
+      </p>
+    </div>
   </div>
 </template>
 <script lang="ts">

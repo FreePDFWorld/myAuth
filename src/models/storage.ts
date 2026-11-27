@@ -1,74 +1,75 @@
 import { Encryption } from "./encryption";
-import { OTPEntry, OTPType, OTPAlgorithm, CodeState } from "./otp";
+import { OTPEntry, OTPType, OTPAlgorithm, CodeState, DataType } from "./otp";
 import { StorageLocation, UserSettings } from "./settings";
-import { DataType } from "./otp";
+import {
+  RESERVED_STORAGE_KEYS,
+  getAccountSession,
+  getActiveVaultKey,
+  markEntriesDirty,
+  markEntryDeleted,
+  markEntryDirty,
+} from "./syncStorage";
+import { decryptVaultPayload, encryptVaultPayload } from "./vaultCrypto";
+
+export const ACCOUNT_VAULT_KEY_ID = "myauth-account";
+
 export class BrowserStorage {
-  private static async getStorageLocation(): Promise<StorageLocation> {
-    await UserSettings.updateItems();
-    const managedLocation = await ManagedStorage.get<StorageLocation>(
-      "storageArea"
-    );
-    if (
-      managedLocation === StorageLocation.Sync ||
-      managedLocation === StorageLocation.Local
-    ) {
-      return new Promise((resolve) => {
-        if (UserSettings.items.storageLocation !== managedLocation) {
-          UserSettings.items.storageLocation = managedLocation;
-          UserSettings.commitItems();
+  private static migrationPromise: Promise<void> | null = null;
+
+  static async migrateLegacySyncToLocalIfNeeded(): Promise<void> {
+    if (this.migrationPromise) {
+      return this.migrationPromise;
+    }
+
+    this.migrationPromise = (async () => {
+      await UserSettings.updateItems();
+      if (UserSettings.items.migratedLegacySync) {
+        return;
+      }
+
+      const localData = await chrome.storage.local.get();
+      const hasLocalEntries = Object.keys(localData).some(
+        (k) => !RESERVED_STORAGE_KEYS.has(k)
+      );
+      const account = await getAccountSession();
+
+      if (!hasLocalEntries && !account && chrome.storage.sync) {
+        try {
+          const syncData = await chrome.storage.sync.get();
+          const syncKeys = Object.keys(syncData).filter(
+            (k) => !RESERVED_STORAGE_KEYS.has(k)
+          );
+          if (syncKeys.length > 0) {
+            const toCopy: Record<string, unknown> = {};
+            for (const key of syncKeys) {
+              toCopy[key] = syncData[key];
+            }
+            await chrome.storage.local.set(toCopy);
+          }
+        } catch {
+          // Ignore if chrome.storage.sync is unavailable
         }
-        resolve(managedLocation);
-        return;
-      });
-    } else if (
-      UserSettings.items.storageLocation !== StorageLocation.Sync &&
-      UserSettings.items.storageLocation !== StorageLocation.Local
-    ) {
-      return new Promise((resolve, reject) => {
-        let amountSync: number;
-        let amountLocal: number;
-        chrome.storage.local.get((local) => {
-          amountLocal = Object.keys(local).length;
-          if (local.LocalStorage) {
-            amountLocal--;
-          }
-          try {
-            chrome.storage.sync.get((sync) => {
-              amountSync = Object.keys(sync).length;
-              // If storage location can't be found try to auto-detect storage
-              // location
-              if (amountLocal > amountSync && amountSync === 0) {
-                UserSettings.items.storageLocation = StorageLocation.Local;
-              } else if (amountLocal < amountSync && amountLocal === 0) {
-                UserSettings.items.storageLocation = StorageLocation.Sync;
-              } else {
-                // Use default
-                UserSettings.items.storageLocation = StorageLocation.Sync;
-              }
-              UserSettings.commitItems();
-              resolve(UserSettings.items.storageLocation);
-              return;
-            });
-          } catch (error) {
-            reject(error);
-            return;
-          }
-        });
-      });
-    } else {
-      return new Promise((resolve) => {
-        resolve(UserSettings.items.storageLocation || StorageLocation.Sync);
-        return;
-      });
+      }
+
+      UserSettings.items.migratedLegacySync = true;
+      UserSettings.items.storageLocation = StorageLocation.Local;
+      await UserSettings.commitItems();
+    })();
+
+    try {
+      await this.migrationPromise;
+    } finally {
+      this.migrationPromise = null;
     }
   }
 
-  // TODO: promise this
   static async get() {
-    const storageLocation = await this.getStorageLocation();
+    await this.migrateLegacySyncToLocalIfNeeded();
+
     const removeOtherData = function (items: Record<string, unknown>): void {
-      delete items.key;
-      delete items.LocalStorage;
+      for (const reserved of RESERVED_STORAGE_KEYS) {
+        delete items[reserved];
+      }
 
       for (const itemId in items) {
         const item = items[itemId];
@@ -84,13 +85,9 @@ export class BrowserStorage {
       }
     };
 
-    let items = {} as { [key: string]: OTPStorage };
-
-    if (storageLocation === "local") {
-      items = await chrome.storage.local.get();
-    } else if (storageLocation === "sync") {
-      items = await chrome.storage.sync.get();
-    }
+    const items = (await chrome.storage.local.get()) as {
+      [key: string]: OTPStorage;
+    };
 
     removeOtherData(items);
 
@@ -98,14 +95,10 @@ export class BrowserStorage {
   }
 
   static async getKeys(): Promise<OldKey | Key[]> {
-    const storageLocation = await this.getStorageLocation();
+    await this.migrateLegacySyncToLocalIfNeeded();
 
-    const data = (await chrome.storage[storageLocation].get()) as Record<
-      string,
-      unknown
-    >;
+    const data = (await chrome.storage.local.get()) as Record<string, unknown>;
 
-    // Return old key first, so we know to run a migration
     if (data && typeof data === "object" && "key" in data) {
       if (isOldKey(data.key)) {
         return data.key;
@@ -128,38 +121,17 @@ export class BrowserStorage {
   }
 
   static async set(data: object) {
-    const storageLocation = await this.getStorageLocation();
-    if (storageLocation === StorageLocation.Local) {
-      await chrome.storage.local.set(data);
-    } else if (storageLocation === StorageLocation.Sync) {
-      await chrome.storage.sync.set(data);
-    }
-    return;
+    await chrome.storage.local.set(data);
   }
 
   static async remove(data: string | string[]) {
-    const storageLocation = await this.getStorageLocation();
-    if (storageLocation === "local") {
-      await chrome.storage.local.remove(data);
-    } else if (storageLocation === "sync") {
-      await chrome.storage.sync.remove(data);
-    }
-    return;
+    await chrome.storage.local.remove(data);
   }
 
-  // Use for Chrome only.
-  // https://github.com/Authenticator-Extension/Authenticator/issues/412
   static async clearLogs() {
-    const storageLocation = await this.getStorageLocation();
-    if (storageLocation === "local") {
-      const data = await chrome.storage.local.get();
-      await chrome.storage.local.clear();
-      await chrome.storage.local.set(data);
-    } else if (storageLocation === "sync") {
-      const data = await chrome.storage.sync.get();
-      await chrome.storage.sync.clear();
-      await chrome.storage.sync.set(data);
-    }
+    const data = await chrome.storage.local.get();
+    await chrome.storage.local.clear();
+    await chrome.storage.local.set(data);
   }
 }
 
@@ -192,6 +164,82 @@ function isKey(key: unknown): key is Key {
 }
 
 export class EntryStorage {
+  static serializeRawPayload(entry: OTPEntryInterface): RawOTPStorage {
+    const storageItem: RawOTPStorage = {
+      encrypted: false,
+      hash: entry.hash,
+      index: entry.index,
+      type: OTPType[entry.type],
+      secret: entry.secret || "",
+      dataType: DataType.OTPStorage,
+    };
+
+    if (entry.pinned) {
+      storageItem.pinned = true;
+    }
+
+    if (entry.folder) {
+      storageItem.folder = entry.folder;
+    }
+
+    if (entry.type === OTPType.hotp || entry.type === OTPType.hhex) {
+      storageItem.counter = entry.counter;
+    }
+
+    if (entry.period && entry.period !== 30) {
+      storageItem.period = entry.period;
+    }
+
+    if (entry.issuer) {
+      storageItem.issuer = entry.issuer;
+    }
+
+    if (entry.account) {
+      storageItem.account = entry.account;
+    }
+
+    if (entry.digits && entry.digits !== 6) {
+      storageItem.digits = entry.digits;
+    }
+
+    if (entry.algorithm && entry.algorithm !== OTPAlgorithm.SHA1) {
+      storageItem.algorithm = OTPAlgorithm[entry.algorithm];
+    }
+
+    return storageItem;
+  }
+
+  private static async getVaultStorageFromEntry(
+    entry: OTPEntry,
+    vaultKey: CryptoKey | null
+  ): Promise<OTPStorage> {
+    if (vaultKey && entry.secret) {
+      const payload = this.serializeRawPayload(entry);
+      const { ciphertext, iv } = await encryptVaultPayload(vaultKey, payload);
+      return {
+        dataType: "MyAuthVaultEntry",
+        hash: entry.hash,
+        ciphertext,
+        iv,
+        index: entry.index,
+        updatedAt: Date.now(),
+      };
+    }
+
+    if (!entry.secret && entry.keyId === ACCOUNT_VAULT_KEY_ID && entry.encData) {
+      return {
+        dataType: "MyAuthVaultEntry",
+        hash: entry.hash,
+        ciphertext: entry.encData,
+        iv: "",
+        index: entry.index,
+        updatedAt: Date.now(),
+      };
+    }
+
+    return this.getOTPStorageFromEntry(entry);
+  }
+
   private static getOTPStorageFromEntry(
     entry: OTPEntry,
     unencrypted?: boolean
@@ -228,6 +276,10 @@ export class EntryStorage {
 
     if (entry.pinned) {
       storageItem.pinned = true;
+    }
+
+    if (entry.folder) {
+      storageItem.folder = entry.folder;
     }
 
     if (entry.type === OTPType.hotp || entry.type === OTPType.hhex) {
@@ -282,12 +334,12 @@ export class EntryStorage {
     return storageItem;
   }
 
-  private static ensureUniqueIndex(data: { [hash: string]: OTPStorage }) {
+  static ensureUniqueIndex(data: { [hash: string]: OTPStorage }) {
     const tempEntryArray: [hash: string, storage: OTPStorage][] = [];
 
     for (const hash of Object.keys(data)) {
       if (
-        hash === "UserSettings" ||
+        RESERVED_STORAGE_KEYS.has(hash) ||
         (data[hash] as { dataType: string }).dataType === "Key" ||
         !this.isValidEntry(data, hash)
       ) {
@@ -296,9 +348,7 @@ export class EntryStorage {
       tempEntryArray.push([hash, data[hash]]);
     }
 
-    tempEntryArray.sort((a, b) => {
-      return a[1].index - b[1].index;
-    });
+    tempEntryArray.sort((a, b) => a[1].index - b[1].index);
 
     let i = 0;
     const newData: { [hash: string]: OTPStorage } = tempEntryArray.reduce(
@@ -307,9 +357,7 @@ export class EntryStorage {
           ...previous,
           [entry[0]]: { ...entry[1], index: i },
         };
-
         i += 1;
-
         return mergedData;
       },
       {}
@@ -319,15 +367,11 @@ export class EntryStorage {
   }
 
   private static isOTPStorage(entry: unknown) {
-    if (typeof entry !== "object") {
+    if (typeof entry !== "object" || !entry) {
       return false;
     }
 
-    if (!entry || !("secret" in entry || "data" in entry)) {
-      return false;
-    }
-
-    return true;
+    return "secret" in entry || "data" in entry || "ciphertext" in entry;
   }
 
   private static isValidEntry(
@@ -335,31 +379,30 @@ export class EntryStorage {
     hash: string
   ) {
     if (typeof _data[hash] !== "object") {
-      console.log('Key "' + hash + '" is not an object');
       return false;
-    } else {
-      if (!this.isOTPStorage(_data[hash])) {
-        console.log('Key "' + hash + '" is not OTPStorage');
-        return false;
-      }
-      return true;
     }
+    return this.isOTPStorage(_data[hash]);
   }
 
   static async hasEncryptionKey(): Promise<boolean> {
     const keys = await BrowserStorage.getKeys();
     if (isOldKey(keys)) {
       return true;
-    } else {
-      return keys.length !== 0;
     }
+    return keys.length !== 0;
+  }
+
+  static async hasAccountVaultEntries(): Promise<boolean> {
+    const data = await BrowserStorage.get();
+    return Object.values(data).some(
+      (item) => item && item.dataType === "MyAuthVaultEntry"
+    );
   }
 
   static getExport(data: OTPEntryInterface[], encrypted?: boolean) {
     try {
       const exportData: { [hash: string]: OTPStorage } = {};
       for (const entry of data) {
-        // Skip unable-decrypted data
         if (entry.code === CodeState.Encrypted || !entry.secret) {
           continue;
         }
@@ -372,100 +415,23 @@ export class EntryStorage {
     }
   }
 
-  static async backupGetExport(encryption: Encryption, encrypted?: boolean) {
-    const _data = await BrowserStorage.get();
-    for (const hash of Object.keys(_data)) {
-      if (
-        hash === "UserSettings" ||
-        (_data[hash] as { dataType: string }).dataType === "Key" ||
-        !this.isValidEntry(_data, hash)
-      ) {
-        delete _data[hash];
-        continue;
-      }
-
-      const entry = _data[hash];
-
-      // TODO: fix this
-      if (entry.dataType === "EncOTPStorage") {
-        continue;
-      }
-
-      // remove unnecessary fields
-      if (
-        !(entry.type === OTPType[OTPType.hotp]) &&
-        !(entry.type === OTPType[OTPType.hhex])
-      ) {
-        delete entry.counter;
-      }
-
-      if (entry.period === 30) {
-        delete entry.period;
-      }
-
-      if (!entry.issuer) {
-        delete entry.issuer;
-      }
-
-      if (!entry.account) {
-        delete entry.account;
-      }
-
-      if (entry.digits === 6) {
-        delete entry.digits;
-      }
-
-      if (entry.algorithm === OTPAlgorithm[OTPAlgorithm.SHA1]) {
-        delete entry.algorithm;
-      }
-
-      delete entry.pinned;
-
-      if (!encrypted) {
-        // decrypt the data to export
-        if (entry.encrypted) {
-          const decryptedSecret = encryption.decryptSecretString(entry.secret);
-          if (decryptedSecret !== entry.secret && decryptedSecret !== null) {
-            entry.secret = decryptedSecret;
-            entry.encrypted = false;
-          }
-        }
-        // we need correct hash
-        if (hash !== entry.hash) {
-          _data[entry.hash] = entry;
-          delete _data[hash];
-        }
-      }
-    }
-    if (encryption.getEncryptionStatus()) {
-      const keys = await BrowserStorage.getKeys();
-      if (isOldKey(keys)) {
-        Object.assign(_data, { key: keys });
-      } else {
-        for (const key of keys) {
-          Object.assign(_data, { [key.id]: key });
-        }
-      }
-    }
-    return _data;
-  }
-
   static async import(
     encryption: Encryption,
     data: { [hash: string]: RawOTPStorage }
   ) {
     let _data = await BrowserStorage.get();
+    const vaultKey = await getActiveVaultKey();
+    const importedHashes: string[] = [];
+
     for (const hash of Object.keys(data)) {
-      // never trust data import from user
-      // data must be decrypted before calling this method
       if (!data[hash].secret || data[hash].encrypted) {
-        // TODO: we need give a failed warning
         continue;
       }
 
       const rawAlgorithm = data[hash].algorithm;
       const entryData: {
         account: string;
+        folder: string;
         encrypted: false;
         index: number;
         issuer: string;
@@ -482,6 +448,7 @@ export class EntryStorage {
         index: data[hash].index || 0,
         issuer: data[hash].issuer || "",
         account: data[hash].account || "",
+        folder: (data[hash].folder || "").trim(),
         encrypted: false,
         secret: data[hash].secret,
         counter: data[hash].counter || 0,
@@ -497,13 +464,9 @@ export class EntryStorage {
       if (isNaN(entryData.period) || entryData.period <= 0) {
         entryData.period = 30;
       }
-
-      // If invalid digits, then use default.
       if (entryData.digits > 10 || entryData.digits < 1) {
         entryData.digits = 6;
       }
-
-      // If invalid algorithm, then use default
       if (!OTPAlgorithm[entryData.algorithm]) {
         entryData.algorithm = OTPAlgorithm.SHA1;
       }
@@ -540,27 +503,34 @@ export class EntryStorage {
         entryData.type = OTPType.hhex;
       }
 
-      // not a valid / old hash
       if (
         !/^[a-f0-9]{8}-?[a-f0-9]{4}-?4[a-f0-9]{3}-?[89ab][a-f0-9]{3}-?[a-f0-9]{12}$/.test(
-          hash
+          entryData.hash
         )
       ) {
         entryData.hash = crypto.randomUUID();
-        delete data[hash];
       }
 
       const entry = new OTPEntry(entryData, encryption);
-      _data[entryData.hash] = this.getOTPStorageFromEntry(entry);
+      _data[entryData.hash] = await this.getVaultStorageFromEntry(
+        entry,
+        vaultKey
+      );
+      importedHashes.push(entryData.hash);
     }
+
     _data = this.ensureUniqueIndex(_data);
     await BrowserStorage.set(_data);
+    await markEntriesDirty(importedHashes);
   }
 
   static async add(entry: OTPEntry) {
+    const vaultKey = await getActiveVaultKey();
+    const stored = await this.getVaultStorageFromEntry(entry, vaultKey);
     await BrowserStorage.set({
-      [entry.hash]: this.getOTPStorageFromEntry(entry),
+      [entry.hash]: stored,
     });
+    await markEntryDirty(entry.hash);
   }
 
   static async update(entry: OTPEntry) {
@@ -568,29 +538,96 @@ export class EntryStorage {
     if (!Object.prototype.hasOwnProperty.call(_data, entry.hash)) {
       throw new Error("Entry to change does not exist.");
     }
-    const storageItem = this.getOTPStorageFromEntry(entry);
-    _data[entry.hash] = storageItem;
+    const vaultKey = await getActiveVaultKey();
+    _data[entry.hash] = await this.getVaultStorageFromEntry(entry, vaultKey);
     _data = this.ensureUniqueIndex(_data);
     await BrowserStorage.set(_data);
+    await markEntryDirty(entry.hash);
   }
 
   static async set(entries: OTPEntry[]) {
     let _data = await BrowserStorage.get();
-    entries.forEach((entry) => {
-      const storageItem = this.getOTPStorageFromEntry(entry);
-      _data[entry.hash] = storageItem;
-    });
+    const vaultKey = await getActiveVaultKey();
+    const touchedHashes: string[] = [];
+
+    for (const entry of entries) {
+      const existing = _data[entry.hash];
+      const indexChanged = !existing || existing.index !== entry.index;
+      if (
+        existing &&
+        existing.dataType === "MyAuthVaultEntry" &&
+        !indexChanged &&
+        !entry.secret
+      ) {
+        continue;
+      }
+      _data[entry.hash] = await this.getVaultStorageFromEntry(entry, vaultKey);
+      touchedHashes.push(entry.hash);
+    }
+
     _data = this.ensureUniqueIndex(_data);
     await BrowserStorage.set(_data);
+    await markEntriesDirty(touchedHashes);
   }
 
-  static async get() {
+  static buildEntryFromRaw(raw: RawOTPStorage, fallbackHash: string): OTPEntry {
+    const hash = raw.hash || fallbackHash;
+    const rawType = raw.type || OTPType[OTPType.totp];
+    let type: OTPType;
+    switch (rawType) {
+      case "totp":
+        type = OTPType.totp;
+        break;
+      case "hotp":
+        type = OTPType.hotp;
+        break;
+      case "battle":
+        type = OTPType.battle;
+        break;
+      case "steam":
+        type = OTPType.steam;
+        break;
+      case "hex":
+        type = OTPType.hex;
+        break;
+      case "hhex":
+        type = OTPType.hhex;
+        break;
+      default:
+        type = OTPType.totp;
+    }
+
+    let period: number | undefined;
+    if (type === OTPType.totp && raw.period && raw.period > 0) {
+      period = raw.period;
+    }
+
+    return new OTPEntry({
+      account: raw.account,
+      folder: raw.folder,
+      encrypted: raw.encrypted,
+      hash,
+      index: raw.index,
+      issuer: raw.issuer,
+      secret: raw.secret,
+      type,
+      counter: raw.counter,
+      period,
+      digits: raw.digits ? Number(raw.digits) : undefined,
+      // @ts-expect-error - it's fine if this ends up undefined
+      algorithm: OTPAlgorithm[raw.algorithm],
+      pinned: raw.pinned,
+    });
+  }
+
+  static async get(): Promise<OTPEntry[]> {
     const _data = await BrowserStorage.get();
+    const vaultKey = await getActiveVaultKey();
     const data: OTPEntry[] = [];
 
     for (const hash of Object.keys(_data)) {
       if (
-        hash === "UserSettings" ||
+        RESERVED_STORAGE_KEYS.has(hash) ||
         (_data[hash] as { dataType: string }).dataType === "Key" ||
         !this.isValidEntry(_data, hash)
       ) {
@@ -598,6 +635,34 @@ export class EntryStorage {
       }
 
       const entryData = _data[hash];
+
+      if (entryData.dataType === "MyAuthVaultEntry") {
+        if (vaultKey) {
+          try {
+            const raw = await decryptVaultPayload<RawOTPStorage>(
+              vaultKey,
+              entryData.ciphertext,
+              entryData.iv
+            );
+            raw.index = entryData.index;
+            raw.hash = raw.hash || hash;
+            data.push(this.buildEntryFromRaw(raw, hash));
+            continue;
+          } catch (error) {
+            console.warn("Unable to decrypt MyAuthVaultEntry", hash, error);
+          }
+        }
+        data.push(
+          new OTPEntry({
+            encrypted: true,
+            encData: entryData.ciphertext,
+            keyId: ACCOUNT_VAULT_KEY_ID,
+            hash,
+            index: entryData.index,
+          })
+        );
+        continue;
+      }
 
       if (entryData.dataType === "EncOTPStorage") {
         data.push(
@@ -612,63 +677,10 @@ export class EntryStorage {
         continue;
       }
 
-      if (!entryData.hash) {
-        entryData.hash = hash;
-      }
-
-      if (!entryData.type) {
-        entryData.type = OTPType[OTPType.totp];
-      }
-
-      let type: OTPType;
-      switch (entryData.type) {
-        case "totp":
-        case "hotp":
-        case "battle":
-        case "steam":
-        case "hex":
-        case "hhex":
-          type = OTPType[entryData.type];
-          break;
-        default:
-          // we need correct the type here
-          // and save it
-          type = OTPType.totp;
-          entryData.type = OTPType[OTPType.totp];
-      }
-
-      let period: number | undefined;
-      if (
-        entryData.type === OTPType[OTPType.totp] &&
-        entryData.period &&
-        entryData.period > 0
-      ) {
-        period = entryData.period;
-      }
-
-      const entry = new OTPEntry({
-        account: entryData.account,
-        encrypted: entryData.encrypted,
-        hash: entryData.hash,
-        index: entryData.index,
-        issuer: entryData.issuer,
-        secret: entryData.secret,
-        type,
-        counter: entryData.counter,
-        period,
-        digits: entryData.digits ? Number(entryData.digits) : undefined,
-        // @ts-expect-error - it's fine if this ends up undefined
-        algorithm: OTPAlgorithm[entryData.algorithm],
-        pinned: entryData.pinned,
-      });
-
-      data.push(entry);
+      data.push(this.buildEntryFromRaw(entryData, hash));
     }
 
-    data.sort((a, b) => {
-      return a.index - b.index;
-    });
-
+    data.sort((a, b) => a.index - b.index);
     return data;
   }
 
@@ -684,6 +696,49 @@ export class EntryStorage {
     _data = this.ensureUniqueIndex(_data);
     await BrowserStorage.remove(entry.hash);
     await BrowserStorage.set(_data);
+    await markEntryDeleted(entry.hash);
+  }
+
+  static async replaceAllWithVaultEntries(
+    entries: Array<{
+      entry: OTPEntry;
+      ciphertext: string;
+      iv: string;
+      updatedAt: number;
+    }>
+  ): Promise<void> {
+    const existing = await BrowserStorage.get();
+    const toRemove = Object.keys(existing).filter(
+      (hash) => !RESERVED_STORAGE_KEYS.has(hash)
+    );
+    if (toRemove.length > 0) {
+      await BrowserStorage.remove(toRemove);
+    }
+
+    const keys = await BrowserStorage.getKeys();
+    if (!isOldKey(keys) && keys.length > 0) {
+      await BrowserStorage.remove(keys.map((k) => k.id));
+    } else if (isOldKey(keys)) {
+      await BrowserStorage.remove("key");
+    }
+
+    const nextMap: Record<string, MyAuthVaultEntry> = {};
+    entries.sort((a, b) => a.entry.index - b.entry.index);
+    entries.forEach((item, idx) => {
+      item.entry.index = idx;
+      nextMap[item.entry.hash] = {
+        dataType: "MyAuthVaultEntry",
+        hash: item.entry.hash,
+        ciphertext: item.ciphertext,
+        iv: item.iv,
+        index: idx,
+        updatedAt: item.updatedAt,
+      };
+    });
+
+    if (Object.keys(nextMap).length > 0) {
+      await BrowserStorage.set(nextMap);
+    }
   }
 }
 
@@ -706,7 +761,6 @@ export class ManagedStorage {
             return resolve(defaultValue);
           });
         } else {
-          // no available in Safari
           resolve(defaultValue);
         }
       }

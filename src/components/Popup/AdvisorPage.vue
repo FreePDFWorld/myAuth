@@ -1,12 +1,12 @@
 <template>
-  <div class="advisor">
+  <div class="advisor ma-stack">
     <div v-if="ignoreList.length > 0" class="show-all-insights">
-      <a href="#" v-on:click="clearIgnoreList">{{
-        this.i18n.show_all_insights
+      <a href="#" v-on:click.prevent="clearIgnoreList">{{
+        i18n.show_all_insights
       }}</a>
     </div>
-    <div v-if="insights.length === 0" class="no-insight">
-      {{ this.i18n.no_insight_available }}
+    <div v-if="insights.length === 0" class="no-insight ma-card-panel">
+      {{ i18n.no_insight_available }}
     </div>
     <AdvisorInsight
       class="insight"

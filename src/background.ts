@@ -1,7 +1,5 @@
-import { getCredentials } from "./models/credentials";
 import { Encryption } from "./models/encryption";
 import { EntryStorage, ManagedStorage } from "./models/storage";
-import { Dropbox, Drive, OneDrive } from "./models/backup";
 import {
   getSiteName,
   getMatchedEntries,
@@ -9,459 +7,408 @@ import {
   okToInjectContentScript,
 } from "./utils";
 import { CodeState } from "./models/otp";
-
 import { getOTPAuthPerLineFromOPTAuthMigration } from "./models/migration";
-import { isChrome, isFirefox } from "./browser";
+import { parseSingleOtpAuthUri } from "./models/importers";
+import { isFirefox } from "./browser";
 import { UserSettings } from "./models/settings";
+import { SyncService } from "./models/sync";
+import { getAccountSession, getActiveVaultKey } from "./models/syncStorage";
+
+const SYNC_ALARM_NAME = "myauth-sync";
+const AUTOLOCK_ALARM_NAME = "autolock";
+const INLINE_CONTENT_SCRIPT_ID = "myauth-inline-autofill";
 
 let contentTab: chrome.tabs.Tab | undefined;
 
-chrome.runtime.onMessage.addListener(async (message, sender) => {
-  await UserSettings.updateItems();
+function ensureSyncAlarm(): void {
+  chrome.alarms.get(SYNC_ALARM_NAME, (alarm) => {
+    if (!alarm) {
+      chrome.alarms.create(SYNC_ALARM_NAME, { periodInMinutes: 1 });
+    }
+  });
+}
 
-  if (message.action === "getCapture") {
-    if (!sender.tab) {
-      return;
-    }
-    const url = await getCapture(sender.tab);
-    if (contentTab && contentTab.id) {
-      message.info.url = url;
-      chrome.tabs.sendMessage(contentTab.id, {
-        action: "sendCaptureUrl",
-        info: message.info,
-      });
-    }
-  } else if (message.action === "getTotp") {
-    getTotp(message.info);
-  } else if (message.action === "cachePassphrase") {
-    chrome.storage.session.set({
-      cachedPassphrase: message.value,
-      cachedKeyId: message.keyId,
+async function refreshInlineAutofillScript(): Promise<void> {
+  if (!chrome.scripting?.registerContentScripts) {
+    return;
+  }
+  await UserSettings.updateItems();
+  const hasPermission = await new Promise<boolean>((resolve) => {
+    chrome.permissions.contains(
+      { origins: ["https://*/*", "http://*/*"] },
+      (granted) => resolve(Boolean(granted))
+    );
+  });
+
+  try {
+    await chrome.scripting.unregisterContentScripts({
+      ids: [INLINE_CONTENT_SCRIPT_ID],
     });
-    chrome.alarms.clear("autolock");
-    setAutolock();
-  } else if (["dropbox", "drive", "onedrive"].indexOf(message.action) > -1) {
-    getBackupToken(message.action);
-  } else if (message.action === "lock") {
-    chrome.storage.session.set({ cachedPassphrase: null, cachedKeyId: null });
-  } else if (message.action === "resetAutolock") {
-    chrome.alarms.clear("autolock");
-    setAutolock();
-  } else if (message.action === "updateContentTab") {
-    contentTab = message.data;
-  } else if (message.action === "updateContextMenu") {
-    updateContextMenu();
+  } catch {
+    // Ignore when not previously registered
   }
 
-  // https://stackoverflow.com/a/56483156
+  if (UserSettings.items.autofill === true && hasPermission) {
+    try {
+      await chrome.scripting.registerContentScripts([
+        {
+          id: INLINE_CONTENT_SCRIPT_ID,
+          matches: ["https://*/*", "http://*/*"],
+          js: ["dist/content.js"],
+          css: ["css/content.css"],
+          runAt: "document_idle",
+        },
+      ]);
+    } catch (error) {
+      console.warn("Unable to register inline autofill script", error);
+    }
+  }
+}
+
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  void (async () => {
+    try {
+      await UserSettings.updateItems();
+
+      if (message.action === "getCapture") {
+        const targetTab = contentTab?.id ? contentTab : sender.tab;
+        if (!targetTab || targetTab.id === undefined) {
+          sendResponse({ ok: false, error: "NO_ACTIVE_TAB" });
+          return;
+        }
+        try {
+          const url = await getCapture(targetTab);
+          message.info.url = url;
+          chrome.tabs.sendMessage(
+            targetTab.id,
+            {
+              action: "sendCaptureUrl",
+              info: message.info,
+            },
+            () => {
+              void chrome.runtime.lastError;
+            }
+          );
+          sendResponse({ ok: true });
+        } catch (err) {
+          const errMsg = err instanceof Error ? err.message : String(err);
+          const friendly = /activeTab|<all_urls>/i.test(errMsg)
+            ? "Screen capture permission is required. Click the myAuth toolbar icon or allow site capture permission."
+            : `Unable to capture tab: ${errMsg}`;
+          chrome.tabs.sendMessage(
+            targetTab.id,
+            { action: "captureError", message: friendly },
+            () => {
+              void chrome.runtime.lastError;
+            }
+          );
+          sendResponse({ ok: false, error: friendly });
+        }
+        return;
+      } else if (message.action === "getTotp") {
+        const ok = await getTotp(message.info, false, sender.tab);
+        sendResponse({ ok });
+        return;
+      } else if (message.action === "cachePassphrase") {
+        await chrome.storage.session.set({
+          cachedPassphrase: message.value,
+          cachedKeyId: message.keyId,
+        });
+        await chrome.alarms.clear(AUTOLOCK_ALARM_NAME);
+        await setAutolock();
+      } else if (message.action === "lock") {
+        await chrome.storage.session.set({
+          cachedPassphrase: null,
+          cachedKeyId: null,
+        });
+        await SyncService.lockAccountVault();
+      } else if (message.action === "resetAutolock") {
+        await chrome.alarms.clear(AUTOLOCK_ALARM_NAME);
+        await setAutolock();
+      } else if (message.action === "updateContentTab") {
+        contentTab = message.data;
+      } else if (message.action === "updateContextMenu") {
+        await updateContextMenu();
+      } else if (message.action === "refreshInlineAutofill") {
+        await refreshInlineAutofillScript();
+      } else if (message.action === "openSidePanel") {
+        if (chrome.sidePanel?.open) {
+          const win = await chrome.windows.getCurrent();
+          if (win.id !== undefined) {
+            await chrome.sidePanel.open({ windowId: win.id });
+          }
+        }
+      } else if (message.action === "syncNow") {
+        const outcome = await SyncService.syncNow();
+        sendResponse(outcome);
+        return;
+      } else if (message.action === "autoSync") {
+        const outcome = await SyncService.autoSyncIfEnabled();
+        sendResponse(outcome);
+        return;
+      } else if (message.action === "getMatchedCodesForPage") {
+        const resp = await getMatchedCodesForSenderTab(sender.tab);
+        sendResponse(resp);
+        return;
+      }
+
+      sendResponse({ ok: true });
+    } catch (error) {
+      console.error("[myAuth Background Error]", error);
+      sendResponse({
+        ok: false,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  })();
+
   return true;
 });
 
-chrome.alarms.onAlarm.addListener(() => {
-  chrome.storage.session.set({ cachedPassphrase: null, cachedKeyId: null });
-  if (contentTab && contentTab.id) {
-    chrome.tabs.sendMessage(contentTab.id, { action: "stopCapture" });
-  }
-  chrome.runtime.sendMessage({ action: "stopImport" });
+async function getMatchedCodesForSenderTab(tab?: chrome.tabs.Tab) {
+  const { cachedPassphrase, cachedKeyId } = await chrome.storage.session.get();
+  const activeAccount = await getAccountSession();
+  const activeVaultKey = activeAccount ? await getActiveVaultKey() : null;
 
-  // https://stackoverflow.com/a/56483156
-  return true;
+  if (
+    (activeAccount && (activeAccount.locked || !activeVaultKey)) ||
+    (!activeAccount &&
+      (await EntryStorage.hasEncryptionKey()) &&
+      !cachedPassphrase)
+  ) {
+    return { status: "locked", matches: [] };
+  }
+
+  let siteName: Array<string | null> = [null, null];
+  if (tab?.url) {
+    try {
+      const parsed = new URL(tab.url);
+      const hostname = parsed.hostname;
+      const units = hostname.split(".");
+      let nameFromDomain = hostname;
+      if (units.length === 2) {
+        nameFromDomain = units[0];
+      } else if (units.length > 2) {
+        nameFromDomain = ["com", "net", "org", "edu", "gov", "co"].includes(
+          units[units.length - 2]
+        )
+          ? units[units.length - 3]
+          : units[units.length - 2];
+      }
+      siteName = [
+        tab.title?.replace(/[^a-z0-9]/gi, "").toLowerCase() ?? null,
+        nameFromDomain.replace(/-/g, "").toLowerCase(),
+        hostname,
+      ];
+    } catch {
+      siteName = [null, null];
+    }
+  } else {
+    siteName = await getSiteName();
+  }
+
+  const entries = await EntryStorage.get();
+  const encryption = new Encryption(cachedPassphrase, cachedKeyId);
+  for (const e of entries) {
+    e.applyEncryption(encryption);
+  }
+
+  const matched = getMatchedEntries(siteName, entries) || [];
+  const candidates = matched.length > 0 ? matched : entries.slice(0, 5);
+  const matches = candidates
+    .filter(
+      (entry) =>
+        entry.code !== CodeState.Encrypted && entry.code !== CodeState.Invalid
+    )
+    .map((entry) => ({
+      hash: entry.hash,
+      issuer: entry.issuer || "Account",
+      account: entry.account || "",
+      code: entry.code,
+      matchedSite: matched.some((m) => m.hash === entry.hash),
+    }));
+
+  return { status: "ok", matches };
+}
+
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === SYNC_ALARM_NAME) {
+    void SyncService.autoSyncIfEnabled();
+    return;
+  }
+
+  if (alarm.name === AUTOLOCK_ALARM_NAME) {
+    void chrome.storage.session.set({
+      cachedPassphrase: null,
+      cachedKeyId: null,
+    });
+    void SyncService.lockAccountVault();
+    if (contentTab && contentTab.id) {
+      chrome.tabs.sendMessage(contentTab.id, { action: "stopCapture" });
+    }
+    chrome.runtime.sendMessage({ action: "stopImport" }, () => {
+      void chrome.runtime.lastError;
+    });
+  }
+});
+
+chrome.runtime.onStartup.addListener(() => {
+  ensureSyncAlarm();
+  void refreshInlineAutofillScript();
+  void SyncService.autoSyncIfEnabled();
+});
+
+chrome.runtime.onInstalled.addListener(() => {
+  ensureSyncAlarm();
+  void refreshInlineAutofillScript();
 });
 
 async function getCapture(tab: chrome.tabs.Tab) {
-  const dataUrl = await chrome.tabs.captureVisibleTab(tab.windowId, {
-    format: "png",
-  });
-
-  return dataUrl;
+  try {
+    return await chrome.tabs.captureVisibleTab(tab.windowId, {
+      format: "png",
+    });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (/MAX_CAPTURE_VISIBLE_TAB_CALLS_PER_SECOND/i.test(msg)) {
+      await new Promise((r) => setTimeout(r, 600));
+      return chrome.tabs.captureVisibleTab(tab.windowId, {
+        format: "png",
+      });
+    }
+    throw err;
+  }
 }
 
-async function getTotp(text: string, silent = false) {
-  if (!contentTab || !contentTab.id || !text) {
+async function getTotp(
+  text: string,
+  silent = false,
+  fallbackTab?: chrome.tabs.Tab
+): Promise<boolean> {
+  const targetTab = contentTab?.id ? contentTab : fallbackTab;
+  if (!targetTab || !targetTab.id || !text) {
     return false;
   }
-  const id = contentTab.id;
+  const id = targetTab.id;
+  const notifyTab = (msg: unknown) => {
+    chrome.tabs.sendMessage(id, msg, () => {
+      void chrome.runtime.lastError;
+    });
+  };
 
   if (text.indexOf("otpauth://") !== 0) {
     if (text.indexOf("otpauth-migration://") === 0) {
       const otpUrls = getOTPAuthPerLineFromOPTAuthMigration(text);
       if (otpUrls.length === 0) {
-        !silent && chrome.tabs.sendMessage(id, { action: "errorenc" });
+        !silent && notifyTab({ action: "errorqr" });
         return false;
       }
 
       const getTotpPromises: Array<Promise<boolean>> = [];
       for (const otpUrl of otpUrls) {
-        getTotpPromises.push(getTotp(otpUrl, true));
+        getTotpPromises.push(getTotp(otpUrl, true, targetTab));
       }
 
       const getTotpResults = await Promise.allSettled(getTotpPromises);
-      const failedCount = getTotpResults.filter((res) => !res).length;
+      const failedCount = getTotpResults.filter(
+        (res) => res.status === "rejected" || !res.value
+      ).length;
       if (failedCount === otpUrls.length) {
-        !silent && chrome.tabs.sendMessage(id, { action: "migrationfail" });
+        !silent && notifyTab({ action: "migrationfail" });
         return false;
       }
+
+      await SyncService.autoSyncIfEnabled();
+      SyncService.notifyVaultUpdated();
 
       if (failedCount > 0) {
-        !silent &&
-          chrome.tabs.sendMessage(id, { action: "migrationpartlyfail" });
+        !silent && notifyTab({ action: "migrationpartlyfail" });
         return true;
       }
 
-      !silent && chrome.tabs.sendMessage(id, { action: "migrationsuccess" });
+      !silent && notifyTab({ action: "migrationsuccess" });
       return true;
     } else if (text === "error decoding QR Code") {
-      !silent && chrome.tabs.sendMessage(id, { action: "errorqr" });
+      !silent && notifyTab({ action: "errorqr" });
       return false;
     } else {
-      !silent && chrome.tabs.sendMessage(id, { action: "text", text });
+      !silent && notifyTab({ action: "text", text });
       return true;
     }
   } else {
-    let uri = text.split("otpauth://")[1];
-    let type = uri.substr(0, 4).toLowerCase();
-    uri = uri.substr(5);
-    let label = uri.split("?")[0];
-    const parameterPart = uri.split("?")[1];
-    if (!label || !parameterPart) {
-      !silent && chrome.tabs.sendMessage(id, { action: "errorqr" });
+    const parsed = parseSingleOtpAuthUri(text);
+    if (!parsed) {
+      !silent && notifyTab({ action: "errorqr" });
       return false;
-    } else {
-      let secret = "";
-      let account: string | undefined;
-      let issuer: string | undefined;
-      let algorithm: string | undefined;
-      let period: number | undefined;
-      let digits: number | undefined;
-
-      try {
-        label = decodeURIComponent(label);
-      } catch (error) {
-        console.error(error);
-      }
-      if (label.indexOf(":") !== -1) {
-        issuer = label.split(":")[0];
-        account = label.split(":")[1];
-      } else {
-        account = label;
-      }
-      const parameters = parameterPart.split("&");
-      const {
-        cachedPassphrase,
-        cachedKeyId,
-      } = await chrome.storage.session.get();
-      parameters.forEach((item) => {
-        const parameter = item.split("=");
-        if (parameter[0].toLowerCase() === "secret") {
-          secret = parameter[1];
-        } else if (parameter[0].toLowerCase() === "issuer") {
-          try {
-            issuer = decodeURIComponent(parameter[1]);
-          } catch {
-            issuer = parameter[1];
-          }
-          issuer = issuer.replace(/\+/g, " ");
-        } else if (parameter[0].toLowerCase() === "counter") {
-          // let counter = Number(parameter[1]);
-          // counter = isNaN(counter) || counter < 0 ? 0 : counter;
-        } else if (parameter[0].toLowerCase() === "period") {
-          period = Number(parameter[1]);
-          period =
-            isNaN(period) || period < 0 || period > 60 || 60 % period !== 0
-              ? undefined
-              : period;
-        } else if (parameter[0].toLowerCase() === "digits") {
-          digits = Number(parameter[1]);
-          digits = isNaN(digits) || digits === 0 ? 6 : digits;
-        } else if (parameter[0].toLowerCase() === "algorithm") {
-          algorithm = parameter[1];
-        }
-      });
-
-      if (!secret) {
-        !silent && chrome.tabs.sendMessage(id, { action: "errorqr" });
-        return false;
-      } else if (
-        !/^[0-9a-f]+$/i.test(secret) &&
-        !/^[2-7a-z]+=*$/i.test(secret)
-      ) {
-        !silent && chrome.tabs.sendMessage(id, { action: "secretqr", secret });
-        return false;
-      } else {
-        const encryption = new Encryption(cachedPassphrase, cachedKeyId);
-        const hash = crypto.randomUUID();
-        if (
-          !/^[2-7a-z]+=*$/i.test(secret) &&
-          /^[0-9a-f]+$/i.test(secret) &&
-          type === "totp"
-        ) {
-          type = "hex";
-        } else if (
-          !/^[2-7a-z]+=*$/i.test(secret) &&
-          /^[0-9a-f]+$/i.test(secret) &&
-          type === "hotp"
-        ) {
-          type = "hhex";
-        }
-        const entryData: { [hash: string]: RawOTPStorage } = {};
-        entryData[hash] = {
-          account,
-          hash,
-          issuer,
-          secret,
-          type,
-          encrypted: false,
-          index: 0,
-          counter: 0,
-          pinned: false,
-        };
-        if (period) {
-          entryData[hash].period = period;
-        }
-        if (digits) {
-          entryData[hash].digits = digits;
-        }
-        if (algorithm) {
-          entryData[hash].algorithm = algorithm;
-        }
-        if (
-          // If the entries are encrypted and we aren't unlocked, error.
-          (await EntryStorage.hasEncryptionKey()) !==
-          encryption.getEncryptionStatus()
-        ) {
-          !silent && chrome.tabs.sendMessage(id, { action: "errorenc" });
-          return false;
-        }
-        await EntryStorage.import(encryption, entryData);
-        !silent && chrome.tabs.sendMessage(id, { action: "added", account });
-        return true;
-      }
     }
-  }
-}
 
-function getBackupToken(service: string) {
-  if (isChrome && service === "drive") {
-    chrome.identity.getAuthToken(
-      {
-        interactive: true,
-        scopes: ["https://www.googleapis.com/auth/drive.file"],
+    const { cachedPassphrase, cachedKeyId } = await chrome.storage.session.get();
+    const encryption = new Encryption(cachedPassphrase, cachedKeyId);
+    const hash = crypto.randomUUID();
+    const entryData: { [hash: string]: RawOTPStorage } = {
+      [hash]: {
+        account: parsed.account,
+        folder: parsed.folder,
+        hash,
+        issuer: parsed.issuer,
+        secret: parsed.secret,
+        type: parsed.type,
+        encrypted: false,
+        index: 0,
+        counter: parsed.counter,
+        pinned: false,
+        period: parsed.period,
+        digits: parsed.digits,
+        algorithm: parsed.algorithm,
       },
-      (value) => {
-        if (!value) {
-          return false;
-        }
-        UserSettings.items.driveToken = value;
-        UserSettings.commitItems();
-        chrome.runtime.sendMessage({ action: "drivetoken", value });
-        return true;
-      }
-    );
-  } else {
-    let authUrl = "";
-    let redirUrl = "";
-    if (service === "dropbox") {
-      redirUrl = encodeURIComponent(chrome.identity.getRedirectURL());
-      authUrl =
-        "https://www.dropbox.com/oauth2/authorize?response_type=token&client_id=" +
-        getCredentials().dropbox.client_id +
-        "&redirect_uri=" +
-        redirUrl;
-    } else if (service === "drive") {
-      if (navigator.userAgent.indexOf("Edg") !== -1) {
-        redirUrl = encodeURIComponent("https://authenticator.cc/oauth-edge");
-      } else if (isFirefox) {
-        redirUrl = encodeURIComponent(chrome.identity.getRedirectURL());
-      } else {
-        redirUrl = encodeURIComponent("https://authenticator.cc/oauth");
-      }
+    };
 
-      authUrl =
-        "https://accounts.google.com/o/oauth2/v2/auth?response_type=code&access_type=offline&client_id=" +
-        getCredentials().drive.client_id +
-        "&scope=https%3A//www.googleapis.com/auth/drive.file&prompt=consent&redirect_uri=" +
-        redirUrl;
-    } else if (service === "onedrive") {
-      redirUrl = encodeURIComponent(chrome.identity.getRedirectURL());
-      authUrl = `https://login.microsoftonline.com/common/oauth2/v2.0/authorize?client_id=${
-        getCredentials().onedrive.client_id
-      }&response_type=code&redirect_uri=${redirUrl}&scope=https%3A%2F%2Fgraph.microsoft.com%2FFiles.ReadWrite${
-        UserSettings.items.oneDriveBusiness !== true ? ".AppFolder" : ""
-      }%20https%3A%2F%2Fgraph.microsoft.com%2FUser.Read%20offline_access&response_mode=query&prompt=consent`;
+    const activeAccount = await getAccountSession();
+    const activeVaultKey = activeAccount ? await getActiveVaultKey() : null;
+    const isLockedLocal =
+      !activeAccount &&
+      (await EntryStorage.hasEncryptionKey()) !==
+        encryption.getEncryptionStatus();
+    const isLockedAccount = Boolean(
+      activeAccount && (activeAccount.locked || !activeVaultKey)
+    );
+
+    if (isLockedLocal || isLockedAccount) {
+      !silent && notifyTab({ action: "errorenc" });
+      return false;
     }
-    chrome.identity.launchWebAuthFlow(
-      { url: authUrl, interactive: true },
-      async (url) => {
-        if (!url) {
-          return;
-        }
-        let hashMatches = url.split("#");
-        if (service === "drive") {
-          hashMatches = url.slice(0, -1).split("?");
-        } else if (service === "onedrive") {
-          hashMatches = url.split("?");
-        }
 
-        if (hashMatches.length < 2) {
-          return;
-        }
-
-        const hash = hashMatches[1];
-
-        const resData = hash.split("&");
-        for (let i = 0; i < resData.length; i++) {
-          const kv = resData[i];
-          if (/^(.*?)=(.*?)$/.test(kv)) {
-            const kvMatches = kv.match(/^(.*?)=(.*?)$/);
-            if (!kvMatches) {
-              continue;
-            }
-            const key = kvMatches[1];
-            const value = kvMatches[2];
-            if (key === "access_token") {
-              if (service === "dropbox") {
-                UserSettings.items.dropboxToken = value;
-                UserSettings.commitItems();
-                uploadBackup("dropbox");
-                return;
-              }
-            } else if (key === "code") {
-              if (service === "drive") {
-                let success = false;
-
-                const response = await fetch(
-                  "https://www.googleapis.com/oauth2/v4/token?client_id=" +
-                    getCredentials().drive.client_id +
-                    "&client_secret=" +
-                    getCredentials().drive.client_secret +
-                    "&code=" +
-                    value +
-                    "&redirect_uri=" +
-                    redirUrl +
-                    "&grant_type=authorization_code",
-                  {
-                    method: "POST",
-                    headers: {
-                      Accept: "application/json",
-                      "Content-Type": "application/x-www-form-urlencoded",
-                    },
-                  }
-                );
-
-                try {
-                  const res = await response.json();
-
-                  if (res.error) {
-                    console.error(res.error_description);
-                  } else {
-                    UserSettings.items.driveToken = res.access_token;
-                    UserSettings.items.driveRefreshToken = res.refresh_token;
-                    UserSettings.commitItems();
-                    success = true;
-                  }
-                } catch (error) {
-                  console.error(error);
-                  throw error;
-                }
-
-                uploadBackup("drive");
-                return success;
-              } else if (service === "onedrive") {
-                // Need to trade code we got from launchWebAuthFlow for a
-                // token & refresh token
-                let success = false;
-
-                const response = await fetch(
-                  "https://login.microsoftonline.com/common/oauth2/v2.0/token",
-                  {
-                    method: "POST",
-                    headers: {
-                      Accept: "application/json",
-                      "Content-Type": "application/x-www-form-urlencoded",
-                    },
-                  }
-                );
-
-                try {
-                  const res = await response.json();
-                  if (res.error) {
-                    console.error(res.error_description);
-                  } else {
-                    UserSettings.items.oneDriveToken = res.access_token;
-                    UserSettings.items.oneDriveRefreshToken = res.refresh_token;
-                    UserSettings.commitItems();
-                    success = true;
-                  }
-                } catch (error) {
-                  console.error(error);
-                  throw error;
-                }
-
-                uploadBackup("onedrive");
-                return success;
-              }
-            }
-          }
-        }
-
-        return;
-      }
-    );
+    await EntryStorage.import(encryption, entryData);
+    SyncService.notifyVaultUpdated();
+    if (!silent) {
+      await SyncService.autoSyncIfEnabled();
+      notifyTab({
+        action: "added",
+        account: parsed.issuer
+          ? `${parsed.issuer}${parsed.account ? ` (${parsed.account})` : ""}`
+          : parsed.account || "Account",
+      });
+    }
+    return true;
   }
 }
-
-async function uploadBackup(service: string) {
-  const { cachedPassphrase, cachedKeyId } = await chrome.storage.session.get();
-  const encryption = new Encryption(cachedPassphrase, cachedKeyId);
-
-  switch (service) {
-    case "dropbox":
-      await new Dropbox().upload(encryption);
-      break;
-
-    case "drive":
-      await new Drive().upload(encryption);
-      break;
-
-    case "onedrive":
-      await new OneDrive().upload(encryption);
-      break;
-
-    default:
-      break;
-  }
-}
-
-// Show issue page after first install
-chrome.runtime.onInstalled.addListener(async (details) => {
-  if (details.reason !== "install") {
-    return;
-  } else if (await ManagedStorage.get("disableInstallHelp", false)) {
-    return;
-  }
-
-  let url: string | null = null;
-
-  if (isChrome) {
-    url = "https://otp.ee/chromeissues";
-  }
-
-  if (url) {
-    chrome.tabs.create({ url, active: true });
-  }
-
-  // https://stackoverflow.com/a/56483156
-  return true;
-});
 
 chrome.commands.onCommand.addListener(async (command: string) => {
   const { cachedPassphrase, cachedKeyId } = await chrome.storage.session.get();
+  const activeAccount = await getAccountSession();
+  const activeVaultKey = activeAccount ? await getActiveVaultKey() : null;
 
   let tab: chrome.tabs.Tab | undefined;
 
   switch (command) {
     case "scan-qr":
-      if (cachedPassphrase === null || cachedPassphrase === undefined) {
+      if (
+        (await EntryStorage.hasEncryptionKey()) &&
+        (cachedPassphrase === null || cachedPassphrase === undefined)
+      ) {
+        return;
+      }
+      if (activeAccount && (activeAccount.locked || !activeVaultKey)) {
         return;
       }
 
@@ -521,7 +468,6 @@ chrome.commands.onCommand.addListener(async (command: string) => {
       break;
   }
 
-  // https://stackoverflow.com/a/56483156
   return true;
 });
 
@@ -531,17 +477,18 @@ async function setAutolock() {
   );
 
   if (enforcedAutolock && enforcedAutolock > 0) {
-    chrome.alarms.create("autolock", { delayInMinutes: enforcedAutolock });
+    chrome.alarms.create(AUTOLOCK_ALARM_NAME, {
+      delayInMinutes: enforcedAutolock,
+    });
     return;
   }
 
-  // Set default autolock value
   if (UserSettings.items.autolock === undefined) {
     UserSettings.items.autolock = 30;
   }
 
   if (Number(UserSettings.items.autolock) > 0) {
-    chrome.alarms.create("autolock", {
+    chrome.alarms.create(AUTOLOCK_ALARM_NAME, {
       delayInMinutes: Number(UserSettings.items.autolock),
     });
   }
@@ -570,20 +517,14 @@ async function updateContextMenu() {
                 "&title=" +
                 encodeURIComponent(tab.title);
             }
-            let windowType;
-            if (isFirefox) {
-              windowType = "detached_panel";
-            } else {
-              windowType = "panel";
-            }
+            const windowType = isFirefox ? "detached_panel" : "popup";
             chrome.windows.create({
               url: chrome.runtime.getURL(popupUrl),
               type: windowType as chrome.windows.createTypeEnum,
-              height: 400,
-              width: 320,
+              height: 540,
+              width: 380,
             });
 
-            // https://stackoverflow.com/a/56483156
             return true;
           });
         } else {
@@ -594,4 +535,6 @@ async function updateContextMenu() {
   );
 }
 
-updateContextMenu();
+ensureSyncAlarm();
+void updateContextMenu();
+void refreshInlineAutofillScript();

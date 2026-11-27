@@ -1,70 +1,85 @@
 <template>
-  <div>
-    <!-- File Backup -->
-    <div v-show="!exportDisabled">
-      <div class="text warning" v-if="!defaultEncryption">
+  <div class="ma-stack">
+    <!-- Cloud Sync Callout -->
+    <div class="ma-card-panel">
+      <div class="ma-panel-title">Google Drive Cloud Sync</div>
+      <p class="ma-helper-text" v-if="sync && sync.isLoggedIn">
+        Signed in as <strong>{{ sync.user && sync.user.email }}</strong>. Your encrypted OTPs sync automatically across Chrome, Edge, and Chromium browsers.
+      </p>
+      <p class="ma-helper-text" v-else>
+        Sign in with your Google Account to back up and automatically sync your OTPs across Chrome, Edge, Brave, and other Chromium browsers.
+      </p>
+      <a-button variant="primary" @click="openAccountPage()">
+        {{ sync && sync.isLoggedIn ? "Manage Google Drive Sync" : "Sign in with Google" }}
+      </a-button>
+    </div>
+
+    <!-- Local File Export & Import -->
+    <div class="ma-card-panel" v-show="!exportDisabled">
+      <div class="ma-panel-title">Portable Backup Files</div>
+      <p class="ma-helper-text">{{ i18n.backup_file_info }}</p>
+
+      <div class="ma-alert ma-alert-warning" v-if="!defaultEncryption">
         {{ i18n.export_info }}
       </div>
-      <div class="text">
-        {{ i18n.backup_file_info }}
-      </div>
-      <div class="text warning" v-if="unsupportedAccounts">
+      <div class="ma-alert ma-alert-warning" v-if="unsupportedAccounts">
         {{ i18n.otp_unsupported_warn }}
       </div>
-      <div class="text warning" v-if="currentlyEncrypted">
+      <div class="ma-alert ma-alert-warning" v-if="currentlyEncrypted">
         {{ i18n.phrase_incorrect_export }}
       </div>
-      <a-button-link
-        download="authenticator.txt"
-        :href="exportOneLineOtpAuthFile"
-        v-if="!unsupportedAccounts && isDataLinkSupported"
-        >{{ i18n.download_backup }}</a-button-link
-      >
-      <button
-        v-on:click="downloadBackUpOneLineOtpAuthFile()"
-        v-if="!unsupportedAccounts && !isDataLinkSupported"
-        class="button"
-      >
-        {{ i18n.download_backup }}
-      </button>
-      <a-button-link
-        download="authenticator.json"
-        :href="exportFile"
-        v-if="unsupportedAccounts && isDataLinkSupported"
-        >{{ i18n.download_backup }}</a-button-link
-      >
-      <button
-        v-on:click="downloadBackUpExportFile()"
-        v-if="unsupportedAccounts && !isDataLinkSupported"
-        class="button"
-      >
-        {{ i18n.download_backup }}
-      </button>
-      <a-button-link
-        download="authenticator.json"
-        :href="exportEncryptedFile"
-        v-if="!!defaultEncryption && isDataLinkSupported"
-        >{{ i18n.download_enc_backup }}</a-button-link
-      >
-      <button
-        v-on:click="downloadBackUpExportEncryptedFile()"
-        v-if="!!defaultEncryption && !isDataLinkSupported"
-        class="button"
-      >
-        {{ i18n.download_enc_backup }}
-      </button>
-    </div>
-    <a-button-link href="import.html">{{ i18n.import_backup }}</a-button-link>
-    <br />
-    <!-- 3rd Party Backup Services -->
-    <div v-show="!backupDisabled && isBackupServiceSupported">
-      <div class="text">
-        {{ i18n.storage_sync_info }}
+
+      <div class="ma-stack-sm">
+        <a-button-link
+          download="myauth-backup.json"
+          :href="exportFile"
+          v-if="isDataLinkSupported"
+        >
+          Export Full Backup (JSON + Folders)
+        </a-button-link>
+        <a-button
+          @click="downloadBackUpExportFile()"
+          v-if="!isDataLinkSupported"
+        >
+          Export Full Backup (JSON + Folders)
+        </a-button>
+
+        <a-button-link
+          download="myauth-backup.txt"
+          :href="exportOneLineOtpAuthFile"
+          variant="secondary"
+          v-if="!unsupportedAccounts && isDataLinkSupported"
+        >
+          Export Universal URIs (.txt)
+        </a-button-link>
+        <a-button
+          @click="downloadBackUpOneLineOtpAuthFile()"
+          variant="secondary"
+          v-if="!unsupportedAccounts && !isDataLinkSupported"
+        >
+          Export Universal URIs (.txt)
+        </a-button>
+
+        <a-button-link
+          download="myauth-encrypted-backup.json"
+          :href="exportEncryptedFile"
+          variant="secondary"
+          v-if="!!defaultEncryption && isDataLinkSupported"
+        >
+          {{ i18n.download_enc_backup }}
+        </a-button-link>
+        <a-button
+          @click="downloadBackUpExportEncryptedFile()"
+          variant="secondary"
+          v-if="!!defaultEncryption && !isDataLinkSupported"
+        >
+          {{ i18n.download_enc_backup }}
+        </a-button>
+
+        <a-button-link variant="secondary" href="import.html">
+          {{ i18n.import_backup }}
+        </a-button-link>
       </div>
-      <p></p>
-      <a-button @click="showInfo('DrivePage')"> Google Drive </a-button>
-      <a-button @click="showInfo('OneDrivePage')"> OneDrive </a-button>
-      <a-button @click="showInfo('DropboxPage')"> Dropbox </a-button>
     </div>
   </div>
 </template>
@@ -86,89 +101,39 @@ export default Vue.extend({
     };
   },
   computed: {
-    defaultEncryption: function () {
+    sync(): SyncState | undefined {
+      return this.$store.state.sync;
+    },
+    defaultEncryption(): string {
       return this.$store.state.accounts.defaultEncryption;
     },
-    exportDisabled: function () {
+    exportDisabled(): boolean {
       return this.$store.state.menu.exportDisabled;
     },
-    currentlyEncrypted: function () {
+    currentlyEncrypted(): boolean {
       return this.$store.getters["accounts/currentlyEncrypted"];
     },
-    backupDisabled: function () {
-      return this.$store.state.menu.backupDisabled;
-    },
-    isDataLinkSupported: function () {
-      return !isSafari;
-    },
-    isBackupServiceSupported: function () {
+    isDataLinkSupported(): boolean {
       return !isSafari;
     },
   },
   methods: {
-    showInfo(tab: string) {
-      if (tab === "DropboxPage") {
-        chrome.permissions.request(
-          { origins: ["https://*.dropboxapi.com/*"] },
-          async (granted) => {
-            if (granted) {
-              this.$store.commit("style/showInfo");
-              this.$store.commit("currentView/changeView", tab);
-            }
-          }
-        );
-        return;
-      } else if (tab === "DrivePage") {
-        chrome.permissions.request(
-          {
-            origins: [
-              "https://www.googleapis.com/*",
-              "https://accounts.google.com/o/oauth2/revoke",
-            ],
-          },
-          async (granted) => {
-            if (granted) {
-              this.$store.commit("style/showInfo");
-              this.$store.commit("currentView/changeView", tab);
-            }
-            return;
-          }
-        );
-        return;
-      } else if (tab === "OneDrivePage") {
-        chrome.permissions.request(
-          {
-            origins: [
-              "https://graph.microsoft.com/me/*",
-              "https://login.microsoftonline.com/common/oauth2/v2.0/token",
-            ],
-          },
-          async (granted) => {
-            if (granted) {
-              this.$store.commit("style/showInfo");
-              this.$store.commit("currentView/changeView", tab);
-            }
-            return;
-          }
-        );
-        return;
-      }
+    openAccountPage() {
+      this.$store.commit("style/showInfo");
+      this.$store.commit("currentView/changeView", "AccountPage");
     },
     downloadBackUpOneLineOtpAuthFile() {
       const exportData = this.$store.state.accounts.exportData;
-      const t = getOneLineOtpBackupFile(exportData);
-      window.open(t);
+      window.open(getOneLineOtpBackupFile(exportData));
     },
     downloadBackUpExportFile() {
       const exportData = this.$store.state.accounts.exportData;
-      const t = getBackupFile(exportData);
-      window.open(t);
+      window.open(getBackupFile(exportData));
     },
     downloadBackUpExportEncryptedFile() {
       const exportEncData = this.$store.state.accounts.exportEncData;
       const key = this.$store.state.accounts.key;
-      const t = getBackupFile(exportEncData, key);
-      window.open(t);
+      window.open(getBackupFile(exportEncData, key));
     },
   },
 });
@@ -187,13 +152,13 @@ function hasUnsupportedAccounts(exportData: { [h: string]: RawOTPStorage }) {
 
 function getBackupFile(
   entryData: { [hash: string]: RawOTPStorage },
-  key?: Object
+  key?: Record<string, unknown>
 ) {
+  const clone = { ...entryData };
   if (key) {
-    Object.assign(entryData, { key: key });
+    Object.assign(clone, { key });
   }
-  let json = JSON.stringify(entryData, null, 2);
-  // for windows notepad
+  let json = JSON.stringify(clone, null, 2);
   json = json.replace(/\n/g, "\r\n");
   return downloadFileUrlBuilder(json);
 }
@@ -202,15 +167,9 @@ function getOneLineOtpBackupFile(entryData: { [hash: string]: RawOTPStorage }) {
   const otpAuthLines: string[] = [];
   for (const hash of Object.keys(entryData)) {
     const otpStorage = entryData[hash];
-    if (otpStorage.issuer) {
-      otpStorage.issuer = removeUnsafeData(otpStorage.issuer);
-    }
-    if (otpStorage.account) {
-      otpStorage.account = removeUnsafeData(otpStorage.account);
-    }
-    const label = otpStorage.issuer
-      ? otpStorage.issuer + ":" + (otpStorage.account || "")
-      : otpStorage.account || "";
+    const issuer = otpStorage.issuer ? removeUnsafeData(otpStorage.issuer) : "";
+    const account = otpStorage.account ? removeUnsafeData(otpStorage.account) : "";
+    const label = issuer ? issuer + ":" + account : account;
     let type = "";
     if (otpStorage.type === "totp" || otpStorage.type === "hex") {
       type = "totp";
@@ -227,7 +186,7 @@ function getOneLineOtpBackupFile(entryData: { [hash: string]: RawOTPStorage }) {
       label +
       "?secret=" +
       otpStorage.secret +
-      (otpStorage.issuer ? "&issuer=" + otpStorage.issuer : "") +
+      (issuer ? "&issuer=" + issuer : "") +
       (type === "hotp" ? "&counter=" + otpStorage.counter : "") +
       (type === "totp" && otpStorage.period
         ? "&period=" + otpStorage.period

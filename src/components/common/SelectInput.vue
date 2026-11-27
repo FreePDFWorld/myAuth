@@ -1,8 +1,8 @@
 <template>
-  <div class="control-group">
-    <label class="combo-label" style="margin: 20px 10px">{{ label }}</label>
+  <div class="control-group ma-control-row">
+    <label class="combo-label ma-control-label">{{ label }}</label>
     <select
-      style="margin: 20px 10px"
+      class="ma-select"
       :value="value"
       :disabled="disabled"
       @input="$emit('input', $event.target.value)"

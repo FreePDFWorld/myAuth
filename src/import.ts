@@ -5,7 +5,9 @@ import { loadI18nMessages } from "./store/i18n";
 
 import { Encryption } from "./models/encryption";
 import { EntryStorage } from "./models/storage";
-import { getOTPAuthPerLineFromOPTAuthMigration } from "./models/migration";
+import { dedupeImportEntries, parseOtpAuthLines } from "./models/importers";
+import { SyncService } from "./models/sync";
+import { getAccountSession, getActiveVaultKey } from "./models/syncStorage";
 import * as CryptoJS from "crypto-js";
 
 async function init() {
@@ -31,6 +33,9 @@ async function init() {
     }
   }
 
+  const account = await getAccountSession();
+  const vaultKey = account ? await getActiveVaultKey() : null;
+  Vue.prototype.$vaultLocked = Boolean(account && (account.locked || !vaultKey));
   Vue.prototype.$entries = entries;
   Vue.prototype.$encryption = encryption;
 
@@ -64,7 +69,8 @@ export async function decryptBackupData(
     const unknownStorageItem = backupData[hash];
     if (
       typeof unknownStorageItem !== "object" ||
-      unknownStorageItem.dataType === "Key"
+      unknownStorageItem.dataType === "Key" ||
+      unknownStorageItem.dataType === "MyAuthVaultEntry"
     ) {
       continue;
     }
@@ -193,131 +199,35 @@ async function findAndUnlockKey(
 }
 
 export async function getEntryDataFromOTPAuthPerLine(importCode: string) {
-  const lines = importCode.split("\n");
-  const exportData: { [hash: string]: RawOTPStorage } = {};
-  let failedCount = 0;
-  let succeededCount = 0;
-  for (let item of lines) {
-    item = item.trim();
-    if (item.startsWith("otpauth-migration:")) {
-      const migrationData = getOTPAuthPerLineFromOPTAuthMigration(item);
-      for (const line of migrationData) {
-        lines.push(line);
-      }
-      continue;
-    }
-    if (!item.startsWith("otpauth:")) {
-      continue;
-    }
+  return parseOtpAuthLines(importCode);
+}
 
-    let uri = item.split("otpauth://")[1];
-    let type = uri.substr(0, 4).toLowerCase();
-    uri = uri.substr(5);
-    let label = uri.split("?")[0];
-    const parameterPart = uri.split("?")[1];
-    if (!parameterPart) {
-      failedCount++;
-      continue;
-    } else {
-      let secret = "";
-      let account: string | undefined;
-      let issuer: string | undefined;
-      let algorithm: string | undefined;
-      let period: number | undefined;
-      let digits: number | undefined;
-
-      try {
-        label = decodeURIComponent(label);
-      } catch (error) {
-        console.error(error);
-      }
-      if (label.indexOf(":") !== -1) {
-        issuer = label.split(":")[0];
-        account = label.split(":")[1];
-      } else {
-        account = label;
-      }
-      const parameters = parameterPart.split("&");
-      parameters.forEach((item) => {
-        const parameter = item.split("=");
-        if (parameter[0].toLowerCase() === "secret") {
-          secret = parameter[1];
-        } else if (parameter[0].toLowerCase() === "issuer") {
-          try {
-            issuer = decodeURIComponent(parameter[1]);
-          } catch {
-            issuer = parameter[1];
-          }
-          issuer = issuer.replace(/\+/g, " ");
-        } /* else if (parameter[0].toLowerCase() === "counter") {
-          let counter = Number(parameter[1]);
-          counter = isNaN(counter) || counter < 0 ? 0 : counter;
-        } */ else if (
-          parameter[0].toLowerCase() === "period"
-        ) {
-          period = Number(parameter[1]);
-          period =
-            isNaN(period) || period < 0 || period > 60 || 60 % period !== 0
-              ? undefined
-              : period;
-        } else if (parameter[0].toLowerCase() === "digits") {
-          digits = Number(parameter[1]);
-          digits = isNaN(digits) ? 6 : digits;
-        } else if (parameter[0].toLowerCase() === "algorithm") {
-          algorithm = parameter[1];
-        }
-      });
-
-      if (!secret) {
-        failedCount++;
-        continue;
-      } else if (
-        !/^[0-9a-f]+$/i.test(secret) &&
-        !/^[2-7a-z]+=*$/i.test(secret)
-      ) {
-        failedCount++;
-        continue;
-      } else {
-        const hash = crypto.randomUUID();
-        if (
-          !/^[2-7a-z]+=*$/i.test(secret) &&
-          /^[0-9a-f]+$/i.test(secret) &&
-          type === "totp"
-        ) {
-          type = "hex";
-        } else if (
-          !/^[2-7a-z]+=*$/i.test(secret) &&
-          /^[0-9a-f]+$/i.test(secret) &&
-          type === "hotp"
-        ) {
-          type = "hhex";
-        }
-
-        exportData[hash] = {
-          account,
-          hash,
-          issuer,
-          secret,
-          type,
-          encrypted: false,
-          index: 0,
-          counter: 0,
-          pinned: false,
-        };
-        if (period) {
-          exportData[hash].period = period;
-        }
-        if (digits) {
-          exportData[hash].digits = digits;
-        }
-        if (algorithm) {
-          exportData[hash].algorithm = algorithm;
-        }
-
-        succeededCount++;
-      }
+export async function commitParsedImport(params: {
+  encryption: Encryption;
+  rawEntries: { [hash: string]: RawOTPStorage };
+  skipDuplicates: boolean;
+}): Promise<{ importedCount: number; duplicateCount: number }> {
+  const existing = await EntryStorage.get();
+  if (params.encryption.getEncryptionStatus()) {
+    for (const item of existing) {
+      await item.applyEncryption(params.encryption);
     }
   }
 
-  return { exportData, failedCount, succeededCount };
+  let toImport = params.rawEntries;
+  let duplicateCount = 0;
+
+  if (params.skipDuplicates) {
+    const deduped = dedupeImportEntries(params.rawEntries, existing);
+    toImport = deduped.unique;
+    duplicateCount = deduped.duplicateCount;
+  }
+
+  const importedCount = Object.keys(toImport).length;
+  if (importedCount > 0) {
+    await EntryStorage.import(params.encryption, toImport);
+    await SyncService.autoSyncIfEnabled();
+  }
+
+  return { importedCount, duplicateCount };
 }

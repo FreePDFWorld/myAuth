@@ -1,19 +1,54 @@
-// @ts-expect-error - no typings
-import QRCode from "qrcode-reader";
-import jsQR from "jsqr";
+import { decodeQrFromImageData } from "./models/qrDecode";
 
-// @ts-expect-error - injected by vue-svg-loader
+// @ts-expect-error - injected by url-loader
 import scanGIF from "../images/scan.gif";
 
-if (!document.getElementById("__ga_grayLayout__")) {
-  chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+interface PageMatchCandidate {
+  hash: string;
+  issuer: string;
+  account: string;
+  code: string;
+  matchedSite: boolean;
+}
+
+let dragStartX = 0;
+let dragStartY = 0;
+let isDraggingBox = false;
+
+function getMsg(key: string, fallback: string): string {
+  try {
+    return chrome.i18n?.getMessage(key) || fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function showPageToast(text: string, isError = false): void {
+  const existing = document.getElementById("__myauth_toast__");
+  existing?.remove();
+
+  const toast = document.createElement("div");
+  toast.id = "__myauth_toast__";
+  if (isError) {
+    toast.className = "is-error";
+  }
+  toast.textContent = text;
+  document.body.appendChild(toast);
+  setTimeout(() => {
+    toast.remove();
+  }, 4500);
+}
+
+if (document.documentElement.dataset.myauthReady !== "1") {
+  document.documentElement.dataset.myauthReady = "1";
+  chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     switch (message.action) {
       case "capture":
         sendResponse("beginCapture");
         showGrayLayout();
         break;
       case "sendCaptureUrl":
-        qrDecode(
+        void qrDecode(
           message.info.url,
           message.info.captureBoxLeft,
           message.info.captureBoxTop,
@@ -21,36 +56,62 @@ if (!document.getElementById("__ga_grayLayout__")) {
           message.info.captureBoxHeight
         );
         break;
+      case "captureError":
+        showPageToast(
+          message.message || getMsg("capture_failed", "QR capture failed."),
+          true
+        );
+        break;
+      case "errorqr":
+        showPageToast(
+          getMsg("errorqr", "Unrecognized QR code. Ensure the entire QR square is selected."),
+          true
+        );
+        break;
+      case "secretqr":
       case "errorsecret":
-        alert(chrome.i18n.getMessage("errorsecret") + message.secret);
+        showPageToast(
+          getMsg("errorsecret", "Invalid secret key in QR code: ") +
+          (message.secret || ""),
+          true
+        );
         break;
       case "errorenc":
-        alert(chrome.i18n.getMessage("phrase_incorrect"));
+        showPageToast(
+          getMsg("phrase_incorrect", "Vault is locked. Unlock myAuth first and try again."),
+          true
+        );
         break;
       case "added":
-        alert(message.account + chrome.i18n.getMessage("added"));
+        showPageToast(
+          `${message.account || "Account"}${getMsg("added", " has been added.")}`,
+          false
+        );
         break;
       case "text":
-        alert(message.text);
+        showPageToast(`Scanned non-OTP text: ${message.text}`, false);
         break;
       case "migrationfail":
-        alert(chrome.i18n.getMessage("migration_fail"));
+        showPageToast(getMsg("migration_fail", "Import failed."), true);
         break;
       case "migrationpartlyfail":
-        alert(chrome.i18n.getMessage("migration_partly_fail"));
+        showPageToast(
+          getMsg("migration_partly_fail", "Some accounts in the migration QR could not be imported."),
+          true
+        );
         break;
       case "migrationsuccess":
-        alert(chrome.i18n.getMessage("updateSuccess"));
+        showPageToast(getMsg("updateSuccess", "Accounts imported successfully."), false);
         break;
       case "pastecode":
         pasteCode(message.code);
         break;
       case "stopCapture": {
+        isDraggingBox = false;
         const captureBox = document.getElementById("__ga_captureBox__");
         if (captureBox) {
           captureBox.style.display = "none";
         }
-
         const grayLayout = document.getElementById("__ga_grayLayout__");
         if (grayLayout) {
           grayLayout.style.display = "none";
@@ -58,17 +119,173 @@ if (!document.getElementById("__ga_grayLayout__")) {
         break;
       }
       default:
-        // invalid command, ignore it
         break;
     }
 
-    // https://stackoverflow.com/a/56483156
     return true;
   });
+
+  initInlineOtpAutofill();
 }
 
-sessionStorage.setItem("captureBoxPositionLeft", "0");
-sessionStorage.setItem("captureBoxPositionTop", "0");
+function isOtpInputElement(el: EventTarget | null): el is HTMLInputElement {
+  if (!(el instanceof HTMLInputElement)) {
+    return false;
+  }
+  if (!["text", "number", "tel", "password"].includes(el.type)) {
+    return false;
+  }
+  if (el.autocomplete === "one-time-code") {
+    return true;
+  }
+  const signature = [
+    el.name,
+    el.id,
+    el.placeholder,
+    el.getAttribute("aria-label") || "",
+  ]
+    .join(" ")
+    .toLowerCase();
+
+  return /(2fa|otp|totp|authenticator|two[-_\s]?factor|verification[-_\s]?code|passcode)/.test(
+    signature
+  );
+}
+
+function initInlineOtpAutofill(): void {
+  let activeInput: HTMLInputElement | null = null;
+  let pillEl: HTMLElement | null = null;
+  let popoverEl: HTMLElement | null = null;
+
+  function removeUi() {
+    pillEl?.remove();
+    pillEl = null;
+    popoverEl?.remove();
+    popoverEl = null;
+  }
+
+  function positionUi(target: HTMLInputElement) {
+    if (!pillEl) return;
+    const rect = target.getBoundingClientRect();
+    pillEl.style.top = `${window.scrollY + rect.top + (rect.height - 24) / 2}px`;
+    pillEl.style.left = `${window.scrollX + rect.right - 92}px`;
+  }
+
+  function fillInput(target: HTMLInputElement, code: string) {
+    target.focus();
+    target.value = code;
+    fireInputEvents(target);
+    removeUi();
+  }
+
+  function showDropdown(target: HTMLInputElement, matches: PageMatchCandidate[], locked: boolean) {
+    popoverEl?.remove();
+    const box = document.createElement("div");
+    box.id = "__myauth_autofill_menu__";
+    const rect = target.getBoundingClientRect();
+    box.style.top = `${window.scrollY + rect.bottom + 6}px`;
+    box.style.left = `${window.scrollX + rect.left}px`;
+    box.style.minWidth = `${Math.max(220, rect.width)}px`;
+
+    if (locked) {
+      const msg = document.createElement("div");
+      msg.className = "myauth-af-empty";
+      msg.textContent = "myAuth is locked. Unlock from the browser toolbar.";
+      box.appendChild(msg);
+    } else if (matches.length === 0) {
+      const msg = document.createElement("div");
+      msg.className = "myauth-af-empty";
+      msg.textContent = "No OTP accounts available in myAuth.";
+      box.appendChild(msg);
+    } else {
+      for (const item of matches) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "myauth-af-item";
+        const left = document.createElement("span");
+        left.className = "myauth-af-label";
+        left.textContent = item.account
+          ? `${item.issuer} (${item.account})`
+          : item.issuer;
+        const right = document.createElement("span");
+        right.className = "myauth-af-code";
+        right.textContent = item.code;
+        btn.appendChild(left);
+        btn.appendChild(right);
+        btn.addEventListener("mousedown", (e) => {
+          e.preventDefault();
+          fillInput(target, item.code);
+        });
+        box.appendChild(btn);
+      }
+    }
+
+    document.body.appendChild(box);
+    popoverEl = box;
+  }
+
+  document.addEventListener("focusin", (event) => {
+    if (!isOtpInputElement(event.target)) {
+      return;
+    }
+    const input = event.target;
+    activeInput = input;
+    removeUi();
+
+    const pill = document.createElement("button");
+    pill.type = "button";
+    pill.id = "__myauth_autofill_pill__";
+    pill.textContent = "myAuth";
+    pill.title = "Fill 2FA code from myAuth";
+    pill.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      chrome.runtime.sendMessage(
+        { action: "getMatchedCodesForPage" },
+        (response?: { status: string; matches: PageMatchCandidate[] }) => {
+          if (chrome.runtime.lastError || !response) {
+            return;
+          }
+          if (response.status === "locked") {
+            showDropdown(input, [], true);
+            return;
+          }
+          const siteMatches = response.matches.filter((m) => m.matchedSite);
+          if (siteMatches.length === 1) {
+            fillInput(input, siteMatches[0].code);
+          } else {
+            showDropdown(input, response.matches, false);
+          }
+        }
+      );
+    });
+
+    document.body.appendChild(pill);
+    pillEl = pill;
+    positionUi(input);
+  });
+
+  document.addEventListener("mousedown", (event) => {
+    const target = event.target as Node | null;
+    if (
+      target &&
+      target !== activeInput &&
+      target !== pillEl &&
+      !popoverEl?.contains(target)
+    ) {
+      removeUi();
+    }
+  });
+
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (activeInput && pillEl) {
+        positionUi(activeInput);
+      }
+    },
+    true
+  );
+}
 
 function showGrayLayout() {
   let grayLayout = document.getElementById("__ga_grayLayout__");
@@ -78,17 +295,32 @@ function showGrayLayout() {
     qrCanvas.id = "__ga_qrCanvas__";
     qrCanvas.style.display = "none";
     document.body.appendChild(qrCanvas);
+
     grayLayout = document.createElement("div");
     grayLayout.id = "__ga_grayLayout__";
     document.body.appendChild(grayLayout);
+
+    const gifUrl =
+      typeof scanGIF === "string"
+        ? scanGIF
+        : (scanGIF as { default?: string })?.default || "";
     const scan = document.createElement("div");
     scan.className = "scan";
     scan.id = "__ga_scan__";
-    scan.style.background = `url('${scanGIF}') no-repeat center`;
+    if (gifUrl) {
+      scan.style.background = `url('${gifUrl}') no-repeat center`;
+    }
     grayLayout.appendChild(scan);
+
+    const hint = document.createElement("div");
+    hint.id = "__myauth_scan_hint__";
+    hint.textContent = "Drag a selection box over the QR code · Esc to cancel";
+    grayLayout.appendChild(hint);
+
     const captureBox = document.createElement("div");
     captureBox.id = "__ga_captureBox__";
     grayLayout.appendChild(captureBox);
+
     grayLayout.onmousedown = grayLayoutDown;
     grayLayout.onmousemove = grayLayoutMove;
     grayLayout.onmouseup = (event) => {
@@ -96,9 +328,17 @@ function showGrayLayout() {
     };
     grayLayout.oncontextmenu = (event) => {
       event.preventDefault();
-      return;
     };
   }
+  const scanEl = document.getElementById("__ga_scan__");
+  const gifUrl =
+    typeof scanGIF === "string"
+      ? scanGIF
+      : (scanGIF as { default?: string })?.default || "";
+  if (scanEl && gifUrl) {
+    scanEl.style.background = `url('${gifUrl}') no-repeat center`;
+  }
+  isDraggingBox = false;
   grayLayout.style.display = "block";
 }
 
@@ -112,8 +352,9 @@ function grayLayoutDown(event: MouseEvent) {
     return;
   }
 
-  sessionStorage.setItem("captureBoxPositionLeft", event.clientX.toString());
-  sessionStorage.setItem("captureBoxPositionTop", event.clientY.toString());
+  isDraggingBox = true;
+  dragStartX = event.clientX;
+  dragStartY = event.clientY;
   captureBox.style.left = event.clientX + "px";
   captureBox.style.top = event.clientY + "px";
   captureBox.style.width = "1px";
@@ -124,12 +365,10 @@ function grayLayoutDown(event: MouseEvent) {
   if (scan) {
     scan.style.background = "transparent";
   }
-  return;
 }
 
 function grayLayoutMove(event: MouseEvent) {
-  if (event.button === 1 || event.button === 2) {
-    event.preventDefault();
+  if (!isDraggingBox || event.button === 1 || event.button === 2) {
     return;
   }
   const captureBox = document.getElementById("__ga_captureBox__");
@@ -137,78 +376,62 @@ function grayLayoutMove(event: MouseEvent) {
     return;
   }
 
-  const captureBoxLeft = Math.min(
-    Number(sessionStorage.getItem("captureBoxPositionLeft")),
-    event.clientX
-  );
-  const captureBoxTop = Math.min(
-    Number(sessionStorage.getItem("captureBoxPositionTop")),
-    event.clientY
-  );
-  const captureBoxWidth =
-    Math.abs(
-      Number(sessionStorage.getItem("captureBoxPositionLeft")) - event.clientX
-    ) - 1;
-  const captureBoxHeight =
-    Math.abs(
-      Number(sessionStorage.getItem("captureBoxPositionTop")) - event.clientY
-    ) - 1;
+  const captureBoxLeft = Math.min(dragStartX, event.clientX);
+  const captureBoxTop = Math.min(dragStartY, event.clientY);
+  const captureBoxWidth = Math.max(0, Math.abs(dragStartX - event.clientX) - 1);
+  const captureBoxHeight = Math.max(0, Math.abs(dragStartY - event.clientY) - 1);
   captureBox.style.left = captureBoxLeft + "px";
   captureBox.style.top = captureBoxTop + "px";
   captureBox.style.width = captureBoxWidth + "px";
   captureBox.style.height = captureBoxHeight + "px";
-  return;
 }
 
 function grayLayoutUp(event: MouseEvent) {
   const grayLayout = document.getElementById("__ga_grayLayout__");
   const captureBox = document.getElementById("__ga_captureBox__");
   if (!captureBox || !grayLayout) {
+    isDraggingBox = false;
+    return;
+  }
+
+  if (!isDraggingBox || event.button === 1 || event.button === 2) {
+    isDraggingBox = false;
+    return;
+  }
+  isDraggingBox = false;
+
+  const captureBoxLeft = Math.min(dragStartX, event.clientX);
+  const captureBoxTop = Math.min(dragStartY, event.clientY);
+  const captureBoxWidth = Math.abs(dragStartX - event.clientX);
+  const captureBoxHeight = Math.abs(dragStartY - event.clientY);
+
+  if (captureBoxWidth < 12 || captureBoxHeight < 12) {
+    captureBox.style.display = "none";
+    showPageToast("Drag a box across the QR code to capture it (or press Esc to cancel).", false);
     return;
   }
 
   setTimeout(() => {
     captureBox.style.display = "none";
     grayLayout.style.display = "none";
-  }, 100);
+  }, 80);
 
-  if (event.button === 1 || event.button === 2) {
-    event.preventDefault();
-    return;
-  }
-
-  const captureBoxLeft =
-    Math.min(
-      Number(sessionStorage.getItem("captureBoxPositionLeft")),
-      event.clientX
-    ) + 1;
-  const captureBoxTop =
-    Math.min(
-      Number(sessionStorage.getItem("captureBoxPositionTop")),
-      event.clientY
-    ) + 1;
-  const captureBoxWidth =
-    Math.abs(
-      Number(sessionStorage.getItem("captureBoxPositionLeft")) - event.clientX
-    ) - 1;
-  const captureBoxHeight =
-    Math.abs(
-      Number(sessionStorage.getItem("captureBoxPositionTop")) - event.clientY
-    ) - 1;
-
-  // make sure captureBox and grayLayout is hidden
   setTimeout(() => {
-    chrome.runtime.sendMessage({
-      action: "getCapture",
-      info: {
-        captureBoxLeft,
-        captureBoxTop,
-        captureBoxWidth,
-        captureBoxHeight,
+    chrome.runtime.sendMessage(
+      {
+        action: "getCapture",
+        info: {
+          captureBoxLeft,
+          captureBoxTop,
+          captureBoxWidth,
+          captureBoxHeight,
+        },
       },
-    });
-  }, 200);
-  return false;
+      () => {
+        void chrome.runtime.lastError;
+      }
+    );
+  }, 160);
 }
 
 async function qrDecode(
@@ -218,65 +441,49 @@ async function qrDecode(
   width: number,
   height: number
 ) {
+  if (!url) {
+    showPageToast(getMsg("capture_failed", "Screenshot capture failed."), true);
+    return;
+  }
+
   const canvas = document.getElementById(
     "__ga_qrCanvas__"
   ) as HTMLCanvasElement;
+  if (!canvas) {
+    return;
+  }
+
   const qr = new Image();
+  qr.onerror = () => {
+    showPageToast(getMsg("capture_failed", "Failed to load captured screen image."), true);
+  };
   qr.onload = () => {
-    const devicePixelRatio = qr.width / window.innerWidth;
+    const scale = window.innerWidth > 0 ? qr.width / window.innerWidth : 1;
     canvas.width = qr.width;
     canvas.height = qr.height;
-    canvas.getContext("2d")?.drawImage(qr, 0, 0);
-    const imageData = canvas
-      .getContext("2d")
-      ?.getImageData(
-        left * devicePixelRatio,
-        top * devicePixelRatio,
-        width * devicePixelRatio,
-        height * devicePixelRatio
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    if (!ctx) return;
+    ctx.drawImage(qr, 0, 0);
+
+    const sx = Math.max(0, Math.min(qr.width - 1, Math.floor(left * scale)));
+    const sy = Math.max(0, Math.min(qr.height - 1, Math.floor(top * scale)));
+    const sw = Math.max(1, Math.min(qr.width - sx, Math.ceil(width * scale)));
+    const sh = Math.max(1, Math.min(qr.height - sy, Math.ceil(height * scale)));
+
+    const imageData = ctx.getImageData(sx, sy, sw, sh);
+    const decodedText = decodeQrFromImageData(imageData);
+    if (decodedText) {
+      chrome.runtime.sendMessage(
+        { action: "getTotp", info: decodedText },
+        () => {
+          void chrome.runtime.lastError;
+        }
       );
-    if (imageData) {
-      canvas.width = imageData.width;
-      canvas.height = imageData.height;
-      canvas.getContext("2d")?.putImageData(imageData, 0, 0);
-
-      const qrReader = new QRCode();
-      qrReader.callback = (
-        error: string,
-        text: {
-          result: string;
-          points: Array<{
-            x: number;
-            y: number;
-            count: number;
-            estimatedModuleSize: number;
-          }>;
-        }
-      ) => {
-        let qrRes = "";
-        if (error) {
-          console.error(error);
-          const jsQrCode = jsQR(
-            imageData.data,
-            imageData.width,
-            imageData.height
-          );
-
-          if (jsQrCode) {
-            qrRes = jsQrCode.data;
-          } else {
-            alert(chrome.i18n.getMessage("errorqr"));
-          }
-        } else {
-          qrRes = text.result;
-        }
-
-        chrome.runtime.sendMessage({
-          action: "getTotp",
-          info: qrRes,
-        });
-      };
-      qrReader.decode(imageData);
+    } else {
+      showPageToast(
+        getMsg("errorqr", "No QR code detected inside your selection. Try drawing a slightly looser box around the QR code."),
+        true
+      );
     }
   };
   qr.src = url;
@@ -345,7 +552,6 @@ function pasteCode(code: string) {
       return;
     }
   }
-  return;
 }
 
 function fireInputEvents(inputBox: HTMLInputElement) {
@@ -359,20 +565,19 @@ function fireInputEvents(inputBox: HTMLInputElement) {
   for (const event of events) {
     inputBox.dispatchEvent(event);
   }
-  return;
 }
 
-window.onkeydown = (event: KeyboardEvent) => {
+window.addEventListener("keydown", (event: KeyboardEvent) => {
   if (event.key === "Escape") {
-    event.preventDefault();
     const grayLayout = document.getElementById("__ga_grayLayout__");
     const captureBox = document.getElementById("__ga_captureBox__");
-
-    if (grayLayout) {
+    if (grayLayout && grayLayout.style.display !== "none") {
+      event.preventDefault();
+      isDraggingBox = false;
       grayLayout.style.display = "none";
-    }
-    if (captureBox) {
-      captureBox.style.display = "none";
+      if (captureBox) {
+        captureBox.style.display = "none";
+      }
     }
   }
-};
+});

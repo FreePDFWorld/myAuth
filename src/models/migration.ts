@@ -1,129 +1,232 @@
-import * as CryptoJS from "crypto-js";
-
-function byteArray2Base32(bytes: number[]) {
+function bytesToBase32(bytes: Uint8Array): string {
   const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-  const len = bytes.length;
   let result = "";
-  let high = 0,
-    low = 0,
-    sh = 0,
-    hasDataInLow = false;
-  for (let i = 0; i < len; i += 5) {
-    hasDataInLow = true;
-    high = 0xf8 & bytes[i];
-    result += chars.charAt(high >> 3);
-    low = 0x07 & bytes[i];
-    sh = 2;
+  let buffer = 0;
+  let bitsLeft = 0;
 
-    if (i + 1 < len) {
-      high = 0xc0 & bytes[i + 1];
-      result += chars.charAt((low << 2) + (high >> 6));
-      result += chars.charAt((0x3e & bytes[i + 1]) >> 1);
-      low = bytes[i + 1] & 0x01;
-      sh = 4;
-    }
-
-    if (i + 2 < len) {
-      high = 0xf0 & bytes[i + 2];
-      result += chars.charAt((low << 4) + (high >> 4));
-      low = 0x0f & bytes[i + 2];
-      sh = 1;
-    }
-
-    if (i + 3 < len) {
-      high = 0x80 & bytes[i + 3];
-      result += chars.charAt((low << 1) + (high >> 7));
-      result += chars.charAt((0x7c & bytes[i + 3]) >> 2);
-      low = 0x03 & bytes[i + 3];
-      sh = 3;
-    }
-
-    if (i + 4 < len) {
-      hasDataInLow = false;
-      high = 0xe0 & bytes[i + 4];
-      result += chars.charAt((low << 3) + (high >> 5));
-      result += chars.charAt(0x1f & bytes[i + 4]);
-      low = 0;
-      sh = 0;
+  for (let i = 0; i < bytes.length; i++) {
+    buffer = (buffer << 8) | bytes[i];
+    bitsLeft += 8;
+    while (bitsLeft >= 5) {
+      result += chars.charAt((buffer >>> (bitsLeft - 5)) & 31);
+      bitsLeft -= 5;
     }
   }
 
-  if (hasDataInLow) {
-    result += chars.charAt(low << sh);
+  if (bitsLeft > 0) {
+    result += chars.charAt((buffer << (5 - bitsLeft)) & 31);
   }
 
-  const padlen = 8 - (result.length % 8);
-  return result + (padlen < 8 ? Array(padlen + 1).join("=") : "");
+  while (result.length % 8 !== 0) {
+    result += "=";
+  }
+
+  return result;
 }
 
-function wordArrayToByteArray(wordArray: CryptoJS.lib.WordArray) {
-  const byteArray: number[] = [];
-  for (let i = 0; i < wordArray.words.length; ++i) {
-    const word = wordArray.words[i];
-    for (let j = 3; j >= 0; --j) {
-      byteArray.push((word >> (8 * j)) & 0xff);
+function decodeBase64Flexible(raw: string): Uint8Array | null {
+  try {
+    let cleaned = raw.trim().replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/");
+    while (cleaned.length % 4 !== 0) {
+      cleaned += "=";
+    }
+    const bin = atob(cleaned);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) {
+      out[i] = bin.charCodeAt(i);
+    }
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+function readVarint(
+  data: Uint8Array,
+  offset: number
+): { value: number; next: number } | null {
+  let result = 0;
+  let shift = 0;
+  let idx = offset;
+
+  while (idx < data.length) {
+    const byte = data[idx++];
+    result += (byte & 0x7f) * Math.pow(2, shift);
+    if ((byte & 0x80) === 0) {
+      return { value: result, next: idx };
+    }
+    shift += 7;
+    if (shift > 56) {
+      return null;
     }
   }
-  byteArray.length = wordArray.sigBytes;
-  return byteArray;
+  return null;
 }
 
-function byteArray2String(bytes: number[]) {
-  return String.fromCharCode.apply(null, bytes);
-}
-
-function subBytesArray(bytes: number[], start: number, length: number) {
-  const subBytes: number[] = [];
-  for (let i = 0; i < length; i++) {
-    subBytes.push(bytes[start + i]);
+function skipWireValue(
+  data: Uint8Array,
+  offset: number,
+  wireType: number
+): number {
+  switch (wireType) {
+    case 0: {
+      const v = readVarint(data, offset);
+      return v ? v.next : data.length;
+    }
+    case 1:
+      return offset + 8;
+    case 2: {
+      const len = readVarint(data, offset);
+      return len ? len.next + len.value : data.length;
+    }
+    case 5:
+      return offset + 4;
+    default:
+      return data.length;
   }
-  return subBytes;
 }
 
-export function getOTPAuthPerLineFromOPTAuthMigration(migrationUri: string) {
-  if (!migrationUri.startsWith("otpauth-migration:")) {
+function decodeOtpParametersMessage(
+  msgBytes: Uint8Array,
+  utf8: TextDecoder
+): string | null {
+  let secretBytes: Uint8Array | null = null;
+  let name = "";
+  let issuer = "";
+  let algorithmEnum = 1;
+  let digitsEnum = 1;
+  let typeEnum = 2;
+  let counter = 0;
+
+  let offset = 0;
+  while (offset < msgBytes.length) {
+    const tag = readVarint(msgBytes, offset);
+    if (!tag) break;
+    offset = tag.next;
+    const fieldNumber = tag.value >>> 3;
+    const wireType = tag.value & 0x07;
+
+    if (wireType === 2) {
+      const len = readVarint(msgBytes, offset);
+      if (!len || len.next + len.value > msgBytes.length) break;
+      const slice = msgBytes.subarray(len.next, len.next + len.value);
+      offset = len.next + len.value;
+
+      if (fieldNumber === 1) {
+        secretBytes = slice;
+      } else if (fieldNumber === 2) {
+        name = utf8.decode(slice);
+      } else if (fieldNumber === 3) {
+        issuer = utf8.decode(slice);
+      }
+    } else if (wireType === 0) {
+      const v = readVarint(msgBytes, offset);
+      if (!v) break;
+      offset = v.next;
+
+      if (fieldNumber === 4) {
+        algorithmEnum = v.value;
+      } else if (fieldNumber === 5) {
+        digitsEnum = v.value;
+      } else if (fieldNumber === 6) {
+        typeEnum = v.value;
+      } else if (fieldNumber === 7) {
+        counter = v.value;
+      }
+    } else {
+      offset = skipWireValue(msgBytes, offset, wireType);
+    }
+  }
+
+  if (!secretBytes || secretBytes.length === 0) {
+    return null;
+  }
+
+  const secret = bytesToBase32(secretBytes);
+  const algoMap = ["SHA1", "SHA1", "SHA256", "SHA512", "MD5"];
+  const algorithm = algoMap[algorithmEnum] || "SHA1";
+  const digits = digitsEnum === 2 ? 8 : 6;
+  const type = typeEnum === 1 ? "hotp" : "totp";
+
+  const params = new URLSearchParams();
+  params.set("secret", secret);
+  if (issuer) {
+    params.set("issuer", issuer);
+  }
+  params.set("algorithm", algorithm);
+  params.set("digits", String(digits));
+  if (type === "hotp") {
+    params.set("counter", String(counter));
+  }
+
+  const label = encodeURIComponent(name || issuer || "Account");
+  return `otpauth://${type}/${label}?${params.toString()}`;
+}
+
+export function getOTPAuthPerLineFromOPTAuthMigration(
+  migrationUri: string
+): string[] {
+  const trimmed = (migrationUri || "").trim();
+  if (!trimmed.toLowerCase().startsWith("otpauth-migration:")) {
     return [];
   }
 
-  const base64Data = decodeURIComponent(migrationUri.split("data=")[1]);
-  const wordArrayData = CryptoJS.enc.Base64.parse(base64Data);
-  const byteData = wordArrayToByteArray(wordArrayData);
+  let dataParam: string | null = null;
+  try {
+    const queryIndex = trimmed.indexOf("?");
+    if (queryIndex !== -1) {
+      const params = new URLSearchParams(trimmed.slice(queryIndex + 1));
+      dataParam = params.get("data");
+    }
+  } catch {
+    // fallback below
+  }
+
+  if (!dataParam) {
+    const match = trimmed.match(/[?&]data=([^&\s]+)/i);
+    if (match?.[1]) {
+      try {
+        dataParam = decodeURIComponent(match[1]);
+      } catch {
+        dataParam = match[1];
+      }
+    }
+  }
+
+  if (!dataParam) {
+    return [];
+  }
+
+  const byteData = decodeBase64Flexible(dataParam);
+  if (!byteData || byteData.length === 0) {
+    return [];
+  }
+
+  const utf8 = new TextDecoder("utf-8", { fatal: false });
   const lines: string[] = [];
   let offset = 0;
+
   while (offset < byteData.length) {
-    if (byteData[offset] !== 10) {
-      break;
-    }
-    const lineLength = byteData[offset + 1];
-    const secretStart = offset + 4;
-    const secretLength = byteData[offset + 3];
-    const secretBytes = subBytesArray(byteData, secretStart, secretLength);
-    const secret = byteArray2Base32(secretBytes);
-    const accountStart = secretStart + secretLength + 2;
-    const accountLength = byteData[secretStart + secretLength + 1];
-    const accountBytes = subBytesArray(byteData, accountStart, accountLength);
-    const account = byteArray2String(accountBytes);
-    const isserStart = accountStart + accountLength + 2;
-    const isserLength = byteData[accountStart + accountLength + 1];
-    const issuerBytes = subBytesArray(byteData, isserStart, isserLength);
-    const issuer = byteArray2String(issuerBytes);
-    const algorithm = ["SHA1", "SHA1", "SHA256", "SHA512", "MD5"][
-      byteData[isserStart + isserLength + 1]
-    ];
-    const digits = [6, 6, 8][byteData[isserStart + isserLength + 3]];
-    const type = ["totp", "hotp", "totp"][
-      byteData[isserStart + isserLength + 5]
-    ];
-    let line = `otpauth://${type}/${account}?secret=${secret}&issuer=${issuer}&algorithm=${algorithm}&digits=${digits}`;
-    if (type === "hotp") {
-      let counter = 1;
-      if (isserStart + isserLength + 7 <= lineLength) {
-        counter = byteData[isserStart + isserLength + 7];
+    const tag = readVarint(byteData, offset);
+    if (!tag) break;
+    offset = tag.next;
+    const fieldNumber = tag.value >>> 3;
+    const wireType = tag.value & 0x07;
+
+    if (fieldNumber === 1 && wireType === 2) {
+      const len = readVarint(byteData, offset);
+      if (!len || len.next + len.value > byteData.length) break;
+      const msgSlice = byteData.subarray(len.next, len.next + len.value);
+      offset = len.next + len.value;
+
+      const otpUri = decodeOtpParametersMessage(msgSlice, utf8);
+      if (otpUri) {
+        lines.push(otpUri);
       }
-      line += `&counter=${counter}`;
+    } else {
+      offset = skipWireValue(byteData, offset, wireType);
     }
-    lines.push(line);
-    offset += lineLength + 2;
   }
+
   return lines;
 }

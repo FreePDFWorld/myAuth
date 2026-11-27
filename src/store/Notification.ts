@@ -4,10 +4,10 @@ export class Notification implements Module {
   getModule() {
     return {
       state: {
-        message: [], // Message content for alert with ok button
-        confirmMessage: "", // Message content for alert with yes / no
-        messageIdle: true, // Should show alert box?
-        notification: "", // Ephermal message text
+        message: [],
+        confirmMessage: "",
+        messageIdle: true,
+        notification: "",
       },
       mutations: {
         alert: (state: NotificationState, message: string) => {
@@ -34,15 +34,18 @@ export class Notification implements Module {
         ) => {
           return new Promise((resolve: (value: boolean) => void) => {
             state.commit("setConfirm", message);
-            window.addEventListener("confirm", (event) => {
-              state.commit("setConfirm", "");
-              if (!this.isCustomEvent(event)) {
-                resolve(false);
-                return;
-              }
-              resolve(event.detail);
-              return;
-            });
+            window.addEventListener(
+              "confirm",
+              (event) => {
+                state.commit("setConfirm", "");
+                if (!this.isCustomEvent(event)) {
+                  resolve(false);
+                  return;
+                }
+                resolve(event.detail);
+              },
+              { once: true }
+            );
           });
         },
         ephermalMessage: (

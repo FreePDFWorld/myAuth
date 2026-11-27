@@ -1,165 +1,218 @@
 <template>
-  <div>
-    <p style="margin: 10px 20px 20px 20px">
-      {{ i18n.import_backup_qr_in_batches }}
-    </p>
-    <a-file-input
-      button-type="file"
-      accept="image/*"
-      @change="importQr($event, true)"
-      multiple="true"
-      :label="i18n.import_backup_qr"
-    />
+  <div class="ma-import-panel">
+    <div v-if="stage === 'select'">
+      <p class="ma-helper-text" style="margin: 0 0 14px">
+        {{ i18n.import_backup_qr_in_batches }} Supports single `otpauth://` QR screenshots and Google Authenticator Android multi-account `otpauth-migration://` QR exports.
+      </p>
+      <a-file-input
+        button-type="file"
+        accept="image/*"
+        @files="importQrFiles($event)"
+        multiple="true"
+        :label="i18n.import_backup_qr"
+        hint="Click to choose or drag & drop one or more QR code screenshots"
+      />
+      <div v-if="busy" class="ma-helper-text" style="margin-top: 12px">
+        Scanning QR code image(s)...
+      </div>
+      <div v-if="errorMsg" class="ma-import-alert is-error" style="margin-top: 14px">
+        {{ errorMsg }}
+      </div>
+    </div>
+
+    <div v-else-if="stage === 'preview'" class="ma-preview-card">
+      <div class="ma-preview-top">
+        <div class="ma-format-pill">QR Code Export Scan</div>
+        <button type="button" class="ma-link-btn" @click="reset()">Scan different images</button>
+      </div>
+
+      <div class="ma-preview-stats">
+        <div class="ma-stat-box">
+          <strong>{{ previewList.length }}</strong>
+          <span>Accounts decoded</span>
+        </div>
+        <div class="ma-stat-box" v-if="failedImages.length > 0">
+          <strong>{{ failedImages.length }}</strong>
+          <span>Unreadable image(s)</span>
+        </div>
+      </div>
+
+      <div v-if="failedImages.length > 0" class="ma-import-alert is-warning">
+        Could not find a 2FA QR code in: {{ failedImages.join(", ") }}
+      </div>
+
+      <div class="ma-preview-list">
+        <div
+          v-for="(item, idx) in previewList.slice(0, 6)"
+          :key="idx"
+          class="ma-preview-item"
+        >
+          <span class="ma-preview-issuer">{{ item.issuer || "Account" }}</span>
+          <span class="ma-preview-account">{{ item.account || "—" }}</span>
+        </div>
+        <div v-if="previewList.length > 6" class="ma-preview-more">
+          + {{ previewList.length - 6 }} more account(s)
+        </div>
+      </div>
+
+      <label class="ma-check-row">
+        <input type="checkbox" v-model="skipDuplicates" />
+        <span>Skip duplicate accounts already saved in myAuth</span>
+      </label>
+
+      <div v-if="errorMsg" class="ma-import-alert is-error">{{ errorMsg }}</div>
+
+      <div class="ma-import-actions">
+        <a-button variant="secondary" @click="reset()">Cancel</a-button>
+        <a-button variant="primary" :disabled="busy" @click="confirmImport()">
+          {{ busy ? "Importing..." : `Import ${previewList.length} Account(s)` }}
+        </a-button>
+      </div>
+    </div>
+
+    <div v-else-if="stage === 'done'" class="ma-preview-card">
+      <div class="ma-import-alert is-success">
+        <strong>Import complete.</strong> {{ doneSummary }}
+      </div>
+      <div class="ma-import-actions">
+        <a-button variant="secondary" @click="reset()">Scan More QRs</a-button>
+        <a-button variant="primary" @click="closeTab()">Done</a-button>
+      </div>
+    </div>
   </div>
 </template>
 <script lang="ts">
 import Vue from "vue";
-// @ts-ignore
-import QRCode from "qrcode-reader";
-import jsQR from "jsqr";
-import { getEntryDataFromOTPAuthPerLine } from "../../import";
-import { EntryStorage } from "../../models/storage";
+import { commitParsedImport, getEntryDataFromOTPAuthPerLine } from "../../import";
 import { Encryption } from "../../models/encryption";
+import { decodeQrFromImage } from "../../models/qrDecode";
 
 export default Vue.extend({
+  data() {
+    return {
+      stage: "select" as "select" | "preview" | "done",
+      busy: false,
+      skipDuplicates: true,
+      errorMsg: "",
+      doneSummary: "",
+      failedImages: [] as string[],
+      decodedEntries: {} as { [hash: string]: RawOTPStorage },
+    };
+  },
+  computed: {
+    previewList(): RawOTPStorage[] {
+      return Object.values(this.decodedEntries || {});
+    },
+  },
   methods: {
-    async importQr(event: Event, closeWindow: Boolean) {
-      const target = event.target as HTMLInputElement;
-      if (!target || !target.files) {
-        return;
-      }
-      if (target.files.length) {
+    reset() {
+      this.stage = "select";
+      this.busy = false;
+      this.errorMsg = "";
+      this.doneSummary = "";
+      this.failedImages = [];
+      this.decodedEntries = {};
+    },
+    closeTab() {
+      window.close();
+    },
+    async importQrFiles(files: FileList) {
+      if (!files || !files.length) return;
+      this.busy = true;
+      this.errorMsg = "";
+      this.failedImages = [];
+
+      try {
         const otpUrlList: string[] = [];
-        let hasFailedResults = false;
-        for (let fileIndex = 0; fileIndex < target.files.length; fileIndex++) {
-          const file = target.files[fileIndex];
+        for (let i = 0; i < files.length; i++) {
+          const file = files[i];
           const otpUrl = await getOtpUrlFromQrFile(file);
-          if (otpUrl !== null) {
+          if (otpUrl) {
             otpUrlList.push(otpUrl);
           } else {
-            hasFailedResults = true;
+            this.failedImages.push(file.name);
           }
+        }
+
+        if (otpUrlList.length === 0) {
+          this.errorMsg =
+            this.i18n.errorqr ||
+            "No valid 2FA QR code could be read from the selected image(s).";
+          return;
         }
 
         const result = await getEntryDataFromOTPAuthPerLine(
           otpUrlList.join("\n")
         );
-
-        let importData: {
-          // @ts-ignore
-          key?: { enc: string; hash: string };
-          [hash: string]: RawOTPStorage;
-        } = result.exportData;
-
-        const { failedCount, succeededCount } = result;
-
-        let decryptedFileData: { [hash: string]: RawOTPStorage } = importData;
-
-        if (Object.keys(decryptedFileData).length) {
-          await EntryStorage.import(
-            this.$encryption as Encryption,
-            decryptedFileData
-          );
-
-          if (hasFailedResults) {
-            alert(this.i18n.import_backup_qr_partly_failed);
-          } else if (failedCount && succeededCount) {
-            alert(this.i18n.migration_partly_fail);
-          } else if (succeededCount) {
-            alert(this.i18n.updateSuccess);
-          } else {
-            alert(this.i18n.migration_fail);
-          }
-
-          if (closeWindow) {
-            window.close();
-          }
-        } else {
-          alert(this.i18n.errorqr);
-          if (closeWindow) {
-            window.close();
-          }
+        if (Object.keys(result.exportData).length === 0) {
+          this.errorMsg =
+            "QR code found, but it did not contain valid OTP account data.";
+          return;
         }
-      } else {
-        alert(this.i18n.updateFailure);
-        if (closeWindow) {
-          window.alert(this.i18n.updateFailure);
-          window.close();
-        }
+
+        this.decodedEntries = result.exportData;
+        this.stage = "preview";
+      } catch (err) {
+        this.errorMsg =
+          err instanceof Error ? err.message : "Failed to decode QR image(s).";
+      } finally {
+        this.busy = false;
       }
-      return;
+    },
+    async confirmImport() {
+      this.busy = true;
+      this.errorMsg = "";
+      try {
+        const res = await commitParsedImport({
+          encryption: this.$encryption as Encryption,
+          rawEntries: this.decodedEntries,
+          skipDuplicates: this.skipDuplicates,
+        });
+        if (res.importedCount === 0 && res.duplicateCount > 0) {
+          this.doneSummary = `All ${res.duplicateCount} QR account(s) were already in your vault.`;
+        } else {
+          const dupNote =
+            res.duplicateCount > 0
+              ? ` (${res.duplicateCount} duplicate(s) skipped)`
+              : "";
+          this.doneSummary = `Imported ${res.importedCount} account(s) from QR image(s)${dupNote}.`;
+        }
+        this.stage = "done";
+      } catch (err) {
+        this.errorMsg =
+          err instanceof Error ? err.message : "Failed to save scanned accounts.";
+      } finally {
+        this.busy = false;
+      }
     },
   },
 });
 
+function isValidOtpPayload(data: string): boolean {
+  const lower = (data || "").trim().toLowerCase();
+  return (
+    lower.startsWith("otpauth://") ||
+    lower.startsWith("otpauth-migration://")
+  );
+}
+
 async function getOtpUrlFromQrFile(file: File): Promise<string | null> {
   return new Promise((resolve) => {
     const reader = new FileReader();
+    reader.onerror = () => resolve(null);
     reader.onload = () => {
       const imageUrl = reader.result as string;
-      const qrReader = new QRCode();
-      qrReader.callback = (
-        error: string,
-        text: {
-          result: string;
-          points: Array<{
-            x: number;
-            y: number;
-            count: number;
-            estimatedModuleSize: number;
-          }>;
-        }
-      ) => {
-        if (error) {
-          console.error(error);
-
-          const image: HTMLImageElement = document.createElement("img");
-          image.onload = () => {
-            const canvas: HTMLCanvasElement = document.createElement("canvas");
-            const ctx: CanvasRenderingContext2D = canvas.getContext(
-              "2d"
-            ) as CanvasRenderingContext2D;
-
-            canvas.width = image.width;
-            canvas.height = image.height;
-            ctx.drawImage(image, 0, 0);
-
-            const qrImageData = ctx.getImageData(
-              0,
-              0,
-              canvas.width,
-              canvas.height
-            );
-            const jsQrCode = jsQR(
-              qrImageData.data,
-              canvas.width,
-              canvas.height
-            );
-
-            if (jsQrCode && jsQrCode.data) {
-              if (
-                jsQrCode.data.indexOf("otpauth://") !== 0 &&
-                jsQrCode.data.indexOf("otpauth-migration://") !== 0
-              ) {
-                return resolve(null);
-              }
-              return resolve(jsQrCode.data);
-            } else {
-              return resolve(null);
-            }
-          };
-          image.src = imageUrl;
-        } else {
-          if (
-            text.result.indexOf("otpauth://") !== 0 &&
-            text.result.indexOf("otpauth-migration://") !== 0
-          ) {
-            return resolve(null);
-          }
-          return resolve(text.result);
-        }
+      const image = document.createElement("img");
+      image.onerror = () => resolve(null);
+      image.onload = () => {
+        resolve(
+          decodeQrFromImage(image, {
+            validate: isValidOtpPayload,
+            trim: true,
+          })
+        );
       };
-      qrReader.decode(imageUrl);
+      image.src = imageUrl;
     };
     reader.readAsDataURL(file);
   });

@@ -1,24 +1,69 @@
 <template>
-  <div>
-    <a-button @click="beginCapture()">{{ i18n.add_qr }}</a-button>
-    <a-button @click="showInfo('AddAccountPage')">
-      {{ i18n.add_secret }}
-    </a-button>
-    <a-button-link href="import.html?QrImport">{{
-      i18n.import_qr_images
-    }}</a-button-link>
-    <a-button-link href="import.html?TextImport">{{
-      i18n.import_otp_urls
-    }}</a-button-link>
+  <div class="ma-stack">
+    <p class="ma-helper-text">
+      Choose how you would like to add a new two-factor authentication token.
+    </p>
+
+    <button type="button" class="ma-action-tile" @click="beginCapture()">
+      <span class="ma-tile-icon"><IconScan /></span>
+      <span class="ma-tile-copy">
+        <strong>{{ i18n.add_qr }}</strong>
+        <small>Capture a QR code visible on the current browser tab</small>
+      </span>
+      <IconChevronRight class="ma-chevron" />
+    </button>
+
+    <button type="button" class="ma-action-tile" @click="showInfo('AddAccountPage')">
+      <span class="ma-tile-icon"><IconPencil /></span>
+      <span class="ma-tile-copy">
+        <strong>{{ i18n.add_secret }}</strong>
+        <small>Enter issuer, account name, and secret key manually</small>
+      </span>
+      <IconChevronRight class="ma-chevron" />
+    </button>
+
+    <a href="import.html?QrImport" target="_blank" class="ma-action-tile">
+      <span class="ma-tile-icon"><IconQr /></span>
+      <span class="ma-tile-copy">
+        <strong>{{ i18n.import_qr_images }}</strong>
+        <small>Upload one or more QR code image files</small>
+      </span>
+      <IconChevronRight class="ma-chevron" />
+    </a>
+
+    <a href="import.html?TextImport" target="_blank" class="ma-action-tile">
+      <span class="ma-tile-icon"><IconCode /></span>
+      <span class="ma-tile-copy">
+        <strong>{{ i18n.import_otp_urls }}</strong>
+        <small>Paste otpauth:// URIs or Google Authenticator exports</small>
+      </span>
+      <IconChevronRight class="ma-chevron" />
+    </a>
   </div>
 </template>
 <script lang="ts">
 import Vue from "vue";
-import { getCurrentTab, okToInjectContentScript } from "../../utils";
+import { startTabQrCapture } from "../../utils";
+import IconScan from "../../../svg/scan.svg";
+import IconPencil from "../../../svg/pencil.svg";
+import IconQr from "../../../svg/qrcode.svg";
+import IconCode from "../../../svg/code.svg";
+import IconChevronRight from "../../../svg/chevron-right.svg";
+
 export default Vue.extend({
+  components: {
+    IconScan,
+    IconPencil,
+    IconQr,
+    IconCode,
+    IconChevronRight,
+  },
   methods: {
     showInfo(page: string) {
-      if (this.$store.getters["accounts/currentlyEncrypted"]) {
+      if (
+        this.$store.getters["accounts/currentlyEncrypted"] ||
+        this.$store.state.sync?.isLocked
+      ) {
         this.$store.commit("notification/alert", this.i18n.phrase_incorrect);
         return;
       }
@@ -26,32 +71,35 @@ export default Vue.extend({
       this.$store.commit("currentView/changeView", page);
     },
     async beginCapture() {
-      if (this.$store.getters["accounts/currentlyEncrypted"]) {
+      if (
+        this.$store.getters["accounts/currentlyEncrypted"] ||
+        this.$store.state.sync?.isLocked
+      ) {
         this.$store.commit("notification/alert", this.i18n.phrase_incorrect);
         return;
       }
 
-      // Insert content script
-      const tab = await getCurrentTab();
-      if (okToInjectContentScript(tab)) {
-        await chrome.scripting.executeScript({
-          target: { tabId: tab.id },
-          files: ["/dist/content.js"],
-        });
-        await chrome.scripting.insertCSS({
-          target: { tabId: tab.id },
-          files: ["/css/content.css"],
-        });
+      const params = new URLSearchParams(document.location.search.substring(1));
+      const isSidePanel =
+        Boolean(params.get("sidepanel")) ||
+        document.body.classList.contains("is-sidepanel") ||
+        window.location.pathname.endsWith("/sidepanel.html");
 
-        chrome.runtime.sendMessage({ action: "updateContentTab", data: tab });
-        chrome.tabs.sendMessage(tab.id, { action: "capture" }, (result) => {
-          if (result !== "beginCapture") {
-            this.$store.commit("notification/alert", this.i18n.capture_failed);
+      await startTabQrCapture({
+        isSidePanel,
+        localFileWarnMessage: this.i18n.capture_local_file_failed,
+        captureFailedMessage: this.i18n.capture_failed,
+        confirmLocalFile: (msg) =>
+          this.$store.dispatch("notification/confirm", msg),
+        onError: (msg) => this.$store.commit("notification/alert", msg),
+        onSuccess: () => {
+          if (isSidePanel) {
+            this.$store.commit("style/hideInfo");
           } else {
             window.close();
           }
-        });
-      }
+        },
+      });
     },
   },
 });

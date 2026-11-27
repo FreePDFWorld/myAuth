@@ -1,25 +1,15 @@
 {
   "type": "object",
   "properties": {
-    "disableInstallHelp": {
-      "title": "Disable opening help page on install",
-      "description": "If set to true, then help page will not be opened on install.",
-      "type": "boolean"
-    },
-    "disableBackup": {
-      "title": "Disable 3rd party backup",
-      "description": "If set to true, then 3rd party backup options will be hidden. If 3rd party backup is already configured for a user this will not stop it.",
-      "type": "boolean"
+    "googleWebClientId": {
+      "title": "Google Web OAuth Client ID",
+      "description": "Optional Google Web Application OAuth Client ID used on Microsoft Edge, Brave, Opera, and other Chromium browsers via launchWebAuthFlow.",
+      "type": "string"
     },
     "disableExport": {
       "title": "Disable import / export menu",
       "description": "If set to true, then export buttons will be hidden.",
       "type": "boolean"
-    },
-    "storageArea": {
-      "title": "Storage area",
-      "description": "Set to 'sync' or 'local'. If set will force user to use specified storage area. This setting will not check if a user is currently using another storage space and may hide data.",
-      "type": "string"
     },
     "feedbackURL": {
       "title": "Feedback URL",
@@ -38,7 +28,7 @@
     },
     "passwordPolicy": {
       "title": "Password policy",
-      "description": "A regular expression to test if the password meets the security requirements. No slashes are needed (e.g. use [A-Z]+, but not use /[A-Z]+/).",
+      "description": "A regular expression to test if the password meets the security requirements.",
       "type": "string"
     },
     "passwordPolicyHint": {

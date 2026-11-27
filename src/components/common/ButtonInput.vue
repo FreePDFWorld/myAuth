@@ -1,6 +1,12 @@
 <template>
   <button
-    :class="{ 'button-small': type === 'small', button: !type }"
+    :type="nativeType || 'button'"
+    :disabled="disabled"
+    :class="[
+      'ma-btn',
+      type === 'small' ? 'ma-btn-sm' : '',
+      variant ? `ma-btn-${variant}` : 'ma-btn-secondary',
+    ]"
     v-on="$listeners"
   >
     <slot></slot>
@@ -10,6 +16,6 @@
 import Vue from "vue";
 
 export default Vue.extend({
-  props: ["type"],
+  props: ["type", "variant", "disabled", "nativeType"],
 });
 </script>

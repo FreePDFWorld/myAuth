@@ -1,25 +1,30 @@
 <template>
   <div>
-    <!-- MESSAGE -->
-    <div class="message-box" v-show="message.length && messageIdle">
-      <div>{{ message.length ? message[0] : "" }}</div>
-      <a-button type="small" @click="closeAlert()">{{ i18n.ok }}</a-button>
+    <!-- Alert Dialog -->
+    <div class="message-box ma-dialog" role="alertdialog" v-show="message.length && messageIdle">
+      <div class="ma-dialog-body">{{ message.length ? message[0] : "" }}</div>
+      <div class="ma-dialog-actions">
+        <a-button type="small" variant="primary" @click="closeAlert()">{{ i18n.ok }}</a-button>
+      </div>
     </div>
 
-    <!-- CONFIRM -->
-    <div class="message-box" v-show="confirmMessage !== ''">
-      <div>{{ confirmMessage }}</div>
-      <div class="buttons">
-        <a-button type="small" @click="confirmOK()">{{ i18n.yes }}</a-button>
-        <a-button type="small" @click="confirmCancel()">
+    <!-- Confirm Dialog -->
+    <div class="message-box ma-dialog" role="dialog" v-show="confirmMessage !== ''">
+      <div class="ma-dialog-body">{{ confirmMessage }}</div>
+      <div class="buttons ma-dialog-actions">
+        <a-button type="small" variant="secondary" @click="confirmCancel()">
           {{ i18n.no }}
+        </a-button>
+        <a-button type="small" variant="primary" @click="confirmOK()">
+          {{ i18n.yes }}
         </a-button>
       </div>
     </div>
 
-    <!-- OVERLAY -->
+    <!-- Backdrop Scrim -->
     <div
       id="overlay"
+      class="ma-scrim"
       v-show="(message.length && messageIdle) || confirmMessage !== ''"
     ></div>
   </div>
@@ -41,12 +46,10 @@ export default Vue.extend({
     confirmOK() {
       const confirmEvent = new CustomEvent("confirm", { detail: true });
       window.dispatchEvent(confirmEvent);
-      return;
     },
     confirmCancel() {
       const confirmEvent = new CustomEvent("confirm", { detail: false });
       window.dispatchEvent(confirmEvent);
-      return;
     },
   },
 });

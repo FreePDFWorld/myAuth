@@ -16,9 +16,14 @@ export async function argonHash(
   }
 
   const argonPromise: Promise<string | undefined> = new Promise((resolve) => {
-    window.addEventListener("message", (response) => {
+    const listener = (response: MessageEvent) => {
+      if (response.source !== (iframe as HTMLIFrameElement).contentWindow) {
+        return;
+      }
+      window.removeEventListener("message", listener);
       resolve(response.data.response);
-    });
+    };
+    window.addEventListener("message", listener);
     // @ts-expect-error bad typings
     iframe.contentWindow.postMessage(message, "*");
   });
@@ -42,9 +47,14 @@ export async function argonVerify(
   }
 
   const argonPromise: Promise<boolean> = new Promise((resolve) => {
-    window.addEventListener("message", (response) => {
+    const listener = (response: MessageEvent) => {
+      if (response.source !== (iframe as HTMLIFrameElement).contentWindow) {
+        return;
+      }
+      window.removeEventListener("message", listener);
       resolve(response.data.response);
-    });
+    };
+    window.addEventListener("message", listener);
     // @ts-expect-error bad typings
     iframe.contentWindow.postMessage(message, "*");
   });
@@ -57,7 +67,6 @@ export async function verifyPasswordUsingKeyID(
   keyId: string,
   password: string
 ): Promise<boolean> {
-  // Get key for current encryption
   const keys = await BrowserStorage.getKeys();
   if (isOldKey(keys)) {
     throw new Error(
@@ -77,15 +86,10 @@ export async function verifyPasswordUsingKey(
   key: Key,
   password: string
 ): Promise<boolean> {
-  // Hash password with argon
   const rawHash = await argonHash(password, key.salt);
   if (!rawHash) {
     throw new Error("argon2 did not return a hash!");
   }
-  // https://passlib.readthedocs.io/en/stable/lib/passlib.hash.argon2.html#format-algorithm
   const possibleHash = rawHash.split("$")[5];
-
-  // verify user password by comparing their password hash with the
-  // hash of their password's hash
   return await argonVerify(possibleHash, key.hash);
 }

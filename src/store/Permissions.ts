@@ -1,5 +1,4 @@
 import { Permission } from "../models/permission";
-import { UserSettings } from "../models/settings";
 
 const permissions: Permission[] = [
   {
@@ -10,11 +9,6 @@ const permissions: Permission[] = [
   {
     id: "storage",
     description: chrome.i18n.getMessage("permission_storage"),
-    revocable: false,
-  },
-  {
-    id: "identity",
-    description: chrome.i18n.getMessage("permission_identity"),
     revocable: false,
   },
   {
@@ -43,103 +37,39 @@ const permissions: Permission[] = [
     revocable: true,
   },
   {
-    id: "https://*.dropboxapi.com/*",
-    description: chrome.i18n.getMessage("permission_dropbox"),
+    id: "https://*/*",
+    description: chrome.i18n.getMessage("permission_inline_autofill"),
     revocable: true,
-    validation: [
-      async () => {
-        await UserSettings.updateItems();
-        if (UserSettings.items.dropboxToken !== undefined) {
-          return {
-            valid: false,
-            message: chrome.i18n.getMessage("permission_dropbox_cannot_revoke"),
-          };
-        }
-        return {
-          valid: true,
-        };
-      },
-    ],
+  },
+  {
+    id: "http://*/*",
+    description: chrome.i18n.getMessage("permission_inline_autofill"),
+    revocable: true,
+  },
+  {
+    id: "identity",
+    description: chrome.i18n.getMessage("permission_identity"),
+    revocable: false,
+  },
+  {
+    id: "sidePanel",
+    description: chrome.i18n.getMessage("permission_side_panel"),
+    revocable: false,
   },
   {
     id: "https://www.googleapis.com/*",
-    description: chrome.i18n.getMessage("permission_drive"),
-    revocable: true,
-    validation: [
-      async () => {
-        await UserSettings.updateItems();
-        if (UserSettings.items.driveToken !== undefined) {
-          return {
-            valid: false,
-            message: chrome.i18n.getMessage("permission_drive_cannot_revoke"),
-          };
-        }
-        return {
-          valid: true,
-        };
-      },
-    ],
+    description: chrome.i18n.getMessage("permission_google_apis"),
+    revocable: false,
   },
   {
-    id: "https://accounts.google.com/*",
-    description: chrome.i18n.getMessage("permission_drive"),
-    revocable: true,
-    validation: [
-      async () => {
-        await UserSettings.updateItems();
-        if (UserSettings.items.driveToken !== undefined) {
-          return {
-            valid: false,
-            message: chrome.i18n.getMessage("permission_drive_cannot_revoke"),
-          };
-        }
-        return {
-          valid: true,
-        };
-      },
-    ],
+    id: "https://oauth2.googleapis.com/*",
+    description: chrome.i18n.getMessage("permission_google_apis"),
+    revocable: false,
   },
   {
-    id: "https://graph.microsoft.com/*",
-    description: chrome.i18n.getMessage("permission_onedrive"),
+    id: "<all_urls>",
+    description: chrome.i18n.getMessage("permission_all_urls"),
     revocable: true,
-    validation: [
-      async () => {
-        await UserSettings.updateItems();
-        if (UserSettings.items.oneDriveToken !== undefined) {
-          return {
-            valid: false,
-            message: chrome.i18n.getMessage(
-              "permission_onedrive_cannot_revoke"
-            ),
-          };
-        }
-        return {
-          valid: true,
-        };
-      },
-    ],
-  },
-  {
-    id: "https://login.microsoftonline.com/*",
-    description: chrome.i18n.getMessage("permission_onedrive"),
-    revocable: true,
-    validation: [
-      async () => {
-        await UserSettings.updateItems();
-        if (UserSettings.items.oneDriveToken !== undefined) {
-          return {
-            valid: false,
-            message: chrome.i18n.getMessage(
-              "permission_onedrive_cannot_revoke"
-            ),
-          };
-        }
-        return {
-          valid: true,
-        };
-      },
-    ],
   },
 ];
 
@@ -187,15 +117,11 @@ export class Permissions implements Module {
           const permissionList: Permission[] = [];
 
           for (const permissionId of permissions.permissions ?? []) {
-            const permissionObject = this.getPermissionById(permissionId);
-
-            permissionList.push(permissionObject);
+            permissionList.push(this.getPermissionById(permissionId));
           }
 
           for (const permissionId of permissions.origins ?? []) {
-            const permissionObject = this.getPermissionById(permissionId);
-
-            permissionList.push(permissionObject);
+            permissionList.push(this.getPermissionById(permissionId));
           }
 
           permissionList.sort((a, b) => {
@@ -229,12 +155,8 @@ export class Permissions implements Module {
           for (const _permissionId of permissions.permissions ?? []) {
             if (_permissionId === permissionId) {
               return chrome.permissions.remove(
-                {
-                  permissions: [permissionId],
-                },
-                () => {
-                  resolve();
-                }
+                { permissions: [permissionId] },
+                () => resolve()
               );
             }
           }
@@ -242,19 +164,14 @@ export class Permissions implements Module {
           for (const _permissionId of permissions.origins ?? []) {
             if (_permissionId === permissionId) {
               return chrome.permissions.remove(
-                {
-                  origins: [permissionId],
-                },
-                () => {
-                  resolve();
-                }
+                { origins: [permissionId] },
+                () => resolve()
               );
             }
           }
         }
       );
 
-      // Timeout for remove permissions failed
       setTimeout(resolve, 100);
     });
   }

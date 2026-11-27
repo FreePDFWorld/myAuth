@@ -1,0 +1,65 @@
+@import "ui";
+
+body {
+  margin: 0;
+  font-family: "Google Sans", "Segoe UI", Roboto, Arial, sans-serif;
+  background: #f8f9fa;
+  color: #1f1f1f;
+}
+
+.ma-options-shell {
+  padding: 20px;
+}
+
+.ma-options-card {
+  background: #ffffff;
+  border: 1px solid #e0e3e7;
+  border-radius: 12px;
+  padding: 20px;
+  max-width: 460px;
+
+  h2 {
+    margin: 0 0 8px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #b3261e;
+  }
+}
+
+.ma-options-warn {
+  margin: 0 0 14px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #444746;
+}
+
+.ma-options-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  margin-bottom: 16px;
+  cursor: pointer;
+}
+
+.ma-options-danger-btn {
+  padding: 9px 16px;
+  border-radius: 8px;
+  border: 1px solid #b3261e;
+  background: #b3261e;
+  color: #ffffff;
+  font-weight: 500;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+
+.ma-options-success {
+  margin-top: 12px;
+  font-size: 13px;
+  color: #146c2e;
+  font-weight: 500;
+}
