@@ -4,9 +4,11 @@ interface OTPEntryInterface {
   issuer: string;
   secret: string | null;
   account: string;
+  folder: string;
   hash: string;
   counter: number;
   code: string;
+  nextCode: string;
   period: number;
   digits: number;
   algorithm: number; // OTPAlgorithm
@@ -36,6 +38,7 @@ interface EncryptionInterface {
 interface RawOTPStorage {
   dataType?: "OTPStorage";
   account?: string;
+  folder?: string;
   encrypted: boolean;
   keyId?: string;
   hash: string;
@@ -57,7 +60,16 @@ interface EncOTPStorage {
   index: number;
 }
 
-type OTPStorage = RawOTPStorage | EncOTPStorage;
+interface MyAuthVaultEntry {
+  dataType: "MyAuthVaultEntry";
+  hash: string;
+  ciphertext: string;
+  iv: string;
+  index: number;
+  updatedAt: number;
+}
+
+type OTPStorage = RawOTPStorage | EncOTPStorage | MyAuthVaultEntry;
 
 interface OldKey {
   enc: string;
@@ -66,11 +78,8 @@ interface OldKey {
 
 interface Key {
   dataType: "Key";
-  // UUID
   id: string;
-  // Salt used to generate encryption key
   salt: string;
-  // Hash of the encryption key
   hash: string;
   version: 3;
 }

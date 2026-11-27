@@ -1,24 +1,18 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<svg width="600" height="600" enable-background="new 0 0 600 600" overflow="visible" version="1.1" viewBox="0 0 600 600" xml:space="preserve" xmlns="http://www.w3.org/2000/svg">
-    <defs>
-        <linearGradient id="linearGradient" x1="300" x2="300" y1="586.5" y2="13.238" gradientUnits="userSpaceOnUse">
-            <stop stop-color="#f9f9f9" offset="0"/>
-            <stop stop-color="#fff" offset="1"/>
-        </linearGradient>
-    </defs>
-    <path d="m585 515.22c0 38.381-31.403 69.784-69.784 69.784h-430.43c-38.381 0-69.784-31.403-69.784-69.784v-430.44c0-38.381 31.403-69.784 69.784-69.784h430.43c38.381 0 69.784 31.403 69.784 69.784z" fill="url(#linearGradient)" stroke="#ccc" stroke-width="10"/>
-    <g fill="#2d2d2d">
-        <path d="m88.941 73.321v188.24h188.24v-188.24h-188.24zm152.94 152.94h-117.65v-117.65h117.65v117.65z"/>
-        <rect x="157.18" y="141.56" width="51.765" height="51.765"/>
-        <rect x="325.24" y="92.907" width="51.765" height="149.41"/>
-        <rect x="418.18" y="191.73" width="51.765" height="51.765"/>
-        <rect x="88.94" y="307.55" width="51.765" height="51.765"/>
-        <rect x="221.29" y="307.55" width="51.765" height="51.765"/>
-        <rect x="169.51" y="359.35" width="51.766" height="51.765"/>
-        <rect x="247.12" y="443.5" width="51.766" height="51.765"/>
-        <polygon points="120.7 463.5 120.7 401.14 88.94 401.14 88.94 495.26 183.06 495.26 183.06 463.5"/>
-        <polygon points="416.94 73.32 416.94 105.08 479.3 105.08 479.3 167.44 511.06 167.44 511.06 73.32"/>
-        <path d="m416.35 305.67c-52.305 0-94.706 42.401-94.706 94.706s42.401 94.706 94.706 94.706 94.706-42.401 94.706-94.706h-94.706v-94.706z"/>
-    </g>
-    <path d="m14.998 484.72v30.492c0 38.381 31.404 69.785 69.785 69.785h430.43c38.381 0 69.785-31.404 69.785-69.785v-30.492c-0.24969 36.499-31.546 66.289-69.775 66.289h-430.45c-38.229 0-69.529-29.79-69.775-66.289z" fill="#ccc"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="myauth-bg" x1="16" y1="8" x2="112" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1A73E8" />
+      <stop offset="100%" stop-color="#0B57D0" />
+    </linearGradient>
+    <linearGradient id="myauth-shield" x1="64" y1="22" x2="64" y2="106" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#E8F0FE" />
+    </linearGradient>
+  </defs>
+  <rect x="6" y="6" width="116" height="116" rx="28" fill="url(#myauth-bg)" />
+  <rect x="7" y="7" width="114" height="114" rx="27" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="2" />
+  <path d="M64 23L96 36.2V62.5C96 82.8 82.3 99.8 64 106C45.7 99.8 32 82.8 32 62.5V36.2L64 23Z" fill="url(#myauth-shield)" />
+  <circle cx="64" cy="57" r="10.5" fill="#0B57D0" />
+  <path d="M59.2 64.5H68.8L70.8 81.5C71 83 69.8 84.3 68.3 84.3H59.7C58.2 84.3 57 83 57.2 81.5L59.2 64.5Z" fill="#0B57D0" />
+  <circle cx="64" cy="57" r="4" fill="#FFFFFF" />
 </svg>

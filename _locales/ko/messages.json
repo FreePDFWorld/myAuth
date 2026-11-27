@@ -1,14 +1,14 @@
 {
   "extName": {
-    "message": "인증 도구",
+    "message": "myAuth",
     "description": "Extension Name."
   },
   "extShortName": {
-    "message": "인증 도구",
+    "message": "myAuth",
     "description": "Extension Short Name."
   },
   "extDesc": {
-    "message": "인증 도구는 브라우저에서 2단계 인증 코드를 생성합니다.",
+    "message": "myAuth generates and securely syncs two-factor authentication codes in your browser.",
     "description": "Extension Description."
   },
   "added": {
@@ -120,7 +120,7 @@
     "description": "Message that user is required to acknowledge before clearing all data."
   },
   "delete_all": {
-    "message": "인증 도구 초기화"
+    "message": "Reset myAuth"
   },
   "delete_all_warning": {
     "message": "이 작업은 모든 데이터를 삭제하고 인증 도구를 완전히 초기화시킬 거예요. 삭제된 어떠한 데이터도 복구할 수 없게 돼요! 인증 도구 초기화 전 백업을 저장하는 걸 고려해 보세요."
@@ -489,7 +489,7 @@
     "message": "계정을 클릭할 때 클립보드에 코드를 복사해서 클립보드에 쓰기 전용 접근 권한을 줄 수 있도록 해요."
   },
   "permission_context_menus": {
-    "message": "컨텍스트 메뉴에 인증 도구를 추가할 수 있게 해요."
+    "message": "Adds myAuth to the right-click context menu."
   },
   "permission_sync_clock": {
     "message": "Google과 시간 동기화를 허용해요."
@@ -520,5 +520,40 @@
   },
   "activate_auto_filter": {
     "message": "경고: 스마트 필터는 도메인 이름과 계정을 대략적으로만 일치시켜요. 코드를 입력하기 전에 항상 올바른 웹 사이트에 있는지 확인하세요!"
+  },
+  "create_account": {
+    "message": "Create account",
+    "description": "Create account"
+  },
+  "account_sync": {
+    "message": "myAuth Account & Sync",
+    "description": "Account & Sync menu title"
+  },
+  "sync_now": {
+    "message": "Sync now",
+    "description": "Trigger sync"
+  },
+  "status_synced": {
+    "message": "Synced",
+    "description": "Vault is synced"
+  },
+  "status_syncing": {
+    "message": "Syncing...",
+    "description": "Vault is syncing"
+  },
+  "status_local_only": {
+    "message": "Local only",
+    "description": "Vault is stored locally only"
+  },
+  "status_offline": {
+    "message": "Offline",
+    "description": "Sync server unreachable"
+  },
+  "status_locked": {
+    "message": "Locked",
+    "description": "Vault locked"
+  },
+  "advisor_insight_account_sync_not_enabled": {
+    "message": "Account sync is off. Codes added now are saved locally only. Sign in to sync across browsers."
   }
 }

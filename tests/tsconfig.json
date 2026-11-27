@@ -1,0 +1,35 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "lib": ["ES2022", "DOM"],
+    "rootDir": "..",
+    "outDir": "dist",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true
+  },
+  "include": [
+    "google-drive-sync.test.ts",
+    "importers.test.ts",
+    "../src/browser.ts",
+    "../src/definitions/*.d.ts",
+    "../src/models/vaultCrypto.ts",
+    "../src/models/syncStorage.ts",
+    "../src/models/googleDriveSync.ts",
+    "../src/models/importers.ts",
+    "../src/models/migration.ts",
+    "../src/models/scrypt.ts",
+    "../src/models/recoveryKit.ts",
+    "../src/models/sync.ts",
+    "../src/models/storage.ts",
+    "../src/models/otp.ts",
+    "../src/models/encryption.ts",
+    "../src/models/key-utilities.ts",
+    "../src/models/settings.ts",
+    "../src/definitions/otp.d.ts",
+    "../src/definitions/module-interface.d.ts"
+  ]
+}

@@ -49,7 +49,7 @@ describe("EnterPasswordPage", () => {
     const wrapper = mount(EnterPasswordPage, { store, localVue });
 
     const passwordInput = wrapper.find("input");
-    const passwordButton = wrapper.find("button");
+    const passwordButton = wrapper.find(".ma-btn");
 
     passwordInput.setValue("somePassword");
     await passwordButton.trigger("click");

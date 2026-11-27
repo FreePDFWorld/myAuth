@@ -1,14 +1,14 @@
 {
   "extName": {
-    "message": "Authenticator",
+    "message": "myAuth",
     "description": "Extension Name."
   },
   "extShortName": {
-    "message": "Authenticator",
+    "message": "myAuth",
     "description": "Extension Short Name."
   },
   "extDesc": {
-    "message": "Authenticator genera codis d'autenticació en dos passos al vostre navegador.",
+    "message": "myAuth generates and securely syncs two-factor authentication codes in your browser.",
     "description": "Extension Description."
   },
   "added": {
@@ -120,7 +120,7 @@
     "description": "Message that user is required to acknowledge before clearing all data."
   },
   "delete_all": {
-    "message": "Reinicialitza l'Authenticator"
+    "message": "Reset myAuth"
   },
   "delete_all_warning": {
     "message": "Això esborrarà totes les vostres dades i reiniciarà completament l'Authenticator. No podreu recuperar cap dada un cop esborrades! Considereu de fer una còpia de seguretat abans de reiniciar l'Authenticator."
@@ -489,7 +489,7 @@
     "message": "Atorga accés només d'escriptura al porta-retalls per copiar codis al porta-retalls quan feu clic al compte."
   },
   "permission_context_menus": {
-    "message": "Afegeix Authenticator al menú contextual."
+    "message": "Adds myAuth to the right-click context menu."
   },
   "permission_sync_clock": {
     "message": "Permet la sincronització del rellotge amb Google."
@@ -520,5 +520,40 @@
   },
   "activate_auto_filter": {
     "message": "Warning: Smart filter loosely matches the domain name to an account. Always verify that you are on the correct website before entering a code!"
+  },
+  "create_account": {
+    "message": "Create account",
+    "description": "Create account"
+  },
+  "account_sync": {
+    "message": "myAuth Account & Sync",
+    "description": "Account & Sync menu title"
+  },
+  "sync_now": {
+    "message": "Sync now",
+    "description": "Trigger sync"
+  },
+  "status_synced": {
+    "message": "Synced",
+    "description": "Vault is synced"
+  },
+  "status_syncing": {
+    "message": "Syncing...",
+    "description": "Vault is syncing"
+  },
+  "status_local_only": {
+    "message": "Local only",
+    "description": "Vault is stored locally only"
+  },
+  "status_offline": {
+    "message": "Offline",
+    "description": "Sync server unreachable"
+  },
+  "status_locked": {
+    "message": "Locked",
+    "description": "Vault locked"
+  },
+  "advisor_insight_account_sync_not_enabled": {
+    "message": "Account sync is off. Codes added now are saved locally only. Sign in to sync across browsers."
   }
 }

@@ -37,8 +37,12 @@ interface MenuState {
   smartFilter: boolean;
   enableContextMenu: boolean;
   theme: string;
-  backupDisabled: boolean;
-  storageArea: "sync" | "local";
+  exportDisabled: boolean;
+  enforcePassword: boolean;
+  enforceAutolock: number | boolean;
+  feedbackURL?: string;
+  passwordPolicy?: string;
+  passwordPolicyHint?: string;
 }
 
 interface StyleState {
@@ -63,6 +67,7 @@ interface AccountsState {
   defaultEncryption: string;
   encryption: Map<string, EncryptionInterface>;
   OTPType: number;
+  OTPAlgorithm: number;
   shouldShowPassphrase: boolean;
   sectorStart: boolean;
   sectorOffset: number;
@@ -85,13 +90,39 @@ interface NotificationState {
   notification: string;
 }
 
-interface BackupState {
-  dropboxEncrypted: boolean;
-  driveEncrypted: boolean;
-  oneDriveEncrypted: boolean;
-  dropboxToken: boolean;
-  driveToken: boolean;
-  oneDriveToken: boolean;
+interface SyncUserProfile {
+  id: string;
+  email: string;
+  displayName: string;
+  kdfSalt: string;
+  kdfIterations: number;
+  vaultRevision: number;
+  createdAt: number;
+}
+
+interface SyncState {
+  provider: "google_drive";
+  syncMode: "auto" | "manual";
+  isLoggedIn: boolean;
+  isLocked: boolean;
+  sessionExpired: boolean;
+  syncStatus:
+    | "local"
+    | "synced"
+    | "syncing"
+    | "offline"
+    | "error"
+    | "session_expired"
+    | "locked";
+  user: SyncUserProfile | null;
+  webOAuthClientId: string;
+  managedWebOAuthClientId: string;
+  redirectUri: string;
+  authMethod?: "getAuthToken" | "webAuthFlow";
+  lastSyncAt: number;
+  lastSyncRevision: number;
+  pendingCount: number;
+  errorMessage: string;
 }
 
 interface AdvisorState {

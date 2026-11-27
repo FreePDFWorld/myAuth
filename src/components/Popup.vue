@@ -1,18 +1,12 @@
 <template>
   <div
     v-cloak
+    class="ma-root"
     v-bind:class="{
       'theme-normal':
-        theme !== 'accessibility' &&
-        theme !== 'dark' &&
-        theme !== 'simple' &&
-        theme !== 'compact' &&
-        theme !== 'flat',
+        theme !== 'accessibility' && theme !== 'dark',
       'theme-accessibility': theme === 'accessibility',
       'theme-dark': theme === 'dark',
-      'theme-simple': theme === 'simple',
-      'theme-compact': theme === 'compact',
-      'theme-flat': theme === 'flat',
       hideoutline,
     }"
     v-on:mousedown="hideoutline = true"
@@ -42,9 +36,11 @@
 
     <NotificationHandler />
 
-    <!-- EPHERMAL MESSAGE -->
+    <!-- Ephemeral Toast Snackbar -->
     <div
       id="notification"
+      role="status"
+      aria-live="polite"
       v-bind:class="{
         fadein: style.notificationFadein,
         fadeout: style.notificationFadeout,
@@ -53,16 +49,23 @@
       {{ notification }}
     </div>
 
-    <!-- QR -->
+    <!-- QR Preview Overlay -->
     <div
       id="qr"
       v-bind:class="{ qrfadein: style.qrfadein, qrfadeout: style.qrfadeout }"
-      v-bind:style="{ 'background-image': qr }"
       v-on:click="hideQr()"
-    ></div>
+    >
+      <div class="ma-qr-card" v-on:click.stop>
+        <div class="ma-qr-image" v-bind:style="{ 'background-image': qr }"></div>
+        <p class="ma-qr-caption">Scan with another authenticator</p>
+        <button type="button" class="ma-btn ma-btn-sm ma-btn-secondary" v-on:click="hideQr()">
+          {{ i18n.close }}
+        </button>
+      </div>
+    </div>
 
-    <!-- CLIPBOARD -->
-    <input type="text" id="codeClipboard" tabindex="-1" />
+    <!-- Clipboard helper -->
+    <input type="text" id="codeClipboard" tabindex="-1" aria-hidden="true" />
   </div>
 </template>
 <script lang="ts">
@@ -82,8 +85,7 @@ const computedPrototype = [
   mapState("notification", ["notification"]),
 ];
 
-let computed = {};
-
+const computed = {};
 for (const module of computedPrototype) {
   Object.assign(computed, module);
 }

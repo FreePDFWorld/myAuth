@@ -1,75 +1,99 @@
 <template>
-  <div>
-    <div class="header">
-      <span id="menuName">{{ i18n.settings }}</span>
-      <div class="icon" id="i-close" v-on:click="hideMenu()">
+  <aside class="ma-drawer">
+    <header class="header ma-header">
+      <button type="button" class="icon ma-icon-btn" id="i-close" v-on:click="hideMenu()" title="Back">
         <IconArrowLeft />
+      </button>
+      <span id="menuName" class="ma-drawer-title">{{ i18n.settings }}</span>
+      <span class="ma-header-spacer"></span>
+    </header>
+
+    <div id="menuBody" class="ma-drawer-body">
+      <!-- Account Sync Summary Card -->
+      <div class="ma-menu-account-card" v-on:click="showInfo('AccountPage')">
+        <div class="ma-menu-account-avatar">
+          <span v-if="sync && sync.isLoggedIn">{{ accountInitials }}</span>
+          <IconUser v-else />
+        </div>
+        <div class="ma-menu-account-text">
+          <div class="ma-menu-account-title">
+            {{
+              sync && sync.isLoggedIn
+                ? (sync.user && sync.user.displayName) || "myAuth Account"
+                : i18n.account_sync
+            }}
+          </div>
+          <div class="ma-menu-account-sub">
+            {{
+              sync && sync.isLoggedIn
+                ? sync.user && sync.user.email
+                : "Sign in to sync across browsers"
+            }}
+          </div>
+        </div>
+        <IconChevronRight class="ma-chevron" />
       </div>
-    </div>
-    <div id="menuBody">
-      <div class="menuList">
+
+      <div class="ma-menu-section-label">Vault &amp; Security</div>
+      <div class="menuList ma-menu-group">
         <p v-bind:title="i18n.advisor" v-on:click="showInfo('AdvisorPage')">
-          <span><IconAdvisor /></span>{{ i18n.advisor }}
+          <span class="ma-menu-icon"><IconAdvisor /></span>
+          <span class="ma-menu-text">{{ i18n.advisor }}</span>
+          <span class="ma-pill-count" v-if="insightCount > 0">{{ insightCount }}</span>
+          <IconChevronRight class="ma-chevron" />
         </p>
-        <a
-          href="permissions.html"
-          target="_blank"
-          style="text-decoration: none"
-        >
+        <p v-bind:title="i18n.security" v-on:click="showInfo('SetPasswordPage')">
+          <span class="ma-menu-icon"><IconLock /></span>
+          <span class="ma-menu-text">{{ i18n.security }}</span>
+          <IconChevronRight class="ma-chevron" />
+        </p>
+        <a href="permissions.html" target="_blank" class="ma-menu-link">
           <p v-bind:title="i18n.permissions">
-            <span><IconClipboardCheck /></span>{{ i18n.permissions }}
+            <span class="ma-menu-icon"><IconClipboardCheck /></span>
+            <span class="ma-menu-text">{{ i18n.permissions }}</span>
+            <IconChevronRight class="ma-chevron" />
           </p>
         </a>
       </div>
-      <div class="menuList">
+
+      <div class="ma-menu-section-label">Data &amp; Preferences</div>
+      <div class="menuList ma-menu-group">
         <p v-bind:title="i18n.backup" v-on:click="showInfo('BackupPage')">
-          <span><IconExchange /></span>{{ i18n.backup }}
+          <span class="ma-menu-icon"><IconExchange /></span>
+          <span class="ma-menu-text">{{ i18n.backup }}</span>
+          <IconChevronRight class="ma-chevron" />
         </p>
-        <p
-          v-bind:title="i18n.security"
-          v-on:click="showInfo('SetPasswordPage')"
-        >
-          <span><IconLock /></span>{{ i18n.security }}
+        <p v-bind:title="i18n.sync_clock" v-on:click="syncClock()" v-if="isSupported">
+          <span class="ma-menu-icon"><IconSync /></span>
+          <span class="ma-menu-text">{{ i18n.sync_clock }}</span>
+          <IconChevronRight class="ma-chevron" />
         </p>
-        <p
-          v-bind:title="i18n.sync_clock"
-          v-on:click="syncClock()"
-          v-if="isSupported"
-        >
-          <span><IconSync /></span>{{ i18n.sync_clock }}
-        </p>
-        <p
-          v-bind:title="i18n.resize_popup_page"
-          v-on:click="showInfo('PreferencesPage')"
-        >
-          <span><IconWrench /></span>{{ i18n.resize_popup_page }}
+        <p v-bind:title="i18n.resize_popup_page" v-on:click="showInfo('PreferencesPage')">
+          <span class="ma-menu-icon"><IconWrench /></span>
+          <span class="ma-menu-text">{{ i18n.resize_popup_page }}</span>
+          <IconChevronRight class="ma-chevron" />
         </p>
       </div>
-      <div class="menuList">
+
+      <div class="ma-menu-section-label">Support</div>
+      <div class="menuList ma-menu-group">
         <p v-bind:title="i18n.feedback" v-on:click="openHelp()">
-          <span><IconComments /></span>{{ i18n.feedback }}
+          <span class="ma-menu-icon"><IconComments /></span>
+          <span class="ma-menu-text">{{ i18n.feedback }}</span>
+          <IconChevronRight class="ma-chevron" />
         </p>
-        <p
-          v-bind:title="i18n.translate"
-          v-on:click="openLink('https://otp.ee/translate')"
-        >
-          <span><IconGlobe /></span>{{ i18n.translate }}
-        </p>
-        <p
-          v-bind:title="i18n.source"
-          v-on:click="openLink('https://otp.ee/sourcecode')"
-        >
-          <span><IconCode /></span>{{ i18n.source }}
-        </p>
-        <a href="licenses.html" target="_blank" style="text-decoration: none">
+        <a href="licenses.html" target="_blank" class="ma-menu-link">
           <p v-bind:title="i18n.about">
-            <span><IconInfo /></span>{{ i18n.about }}
+            <span class="ma-menu-icon"><IconInfo /></span>
+            <span class="ma-menu-text">{{ i18n.about }}</span>
+            <IconChevronRight class="ma-chevron" />
           </p>
         </a>
       </div>
+
       <div id="version">Version {{ version }}</div>
     </div>
-  </div>
+  </aside>
 </template>
 <script lang="ts">
 import Vue from "vue";
@@ -78,16 +102,15 @@ import { syncTimeWithGoogle } from "../../syncTime";
 import IconArrowLeft from "../../../svg/arrow-left.svg";
 import IconInfo from "../../../svg/info.svg";
 import IconExchange from "../../../svg/exchange.svg";
-import IconDatabase from "../../../svg/database.svg";
 import IconLock from "../../../svg/lock.svg";
 import IconSync from "../../../svg/sync.svg";
 import IconWrench from "../../../svg/wrench.svg";
 import IconAdvisor from "../../../svg/lightbulb.svg";
 import IconComments from "../../../svg/comments.svg";
-import IconGlobe from "../../../svg/globe.svg";
-import IconCode from "../../../svg/code.svg";
 import IconClipboardCheck from "../../../svg/clipboard-check.svg";
-import { isFirefox, isSafari } from "../../browser";
+import IconUser from "../../../svg/user.svg";
+import IconChevronRight from "../../../svg/chevron-right.svg";
+import { isSafari } from "../../browser";
 import { UserSettings } from "../../models/settings";
 
 export default Vue.extend({
@@ -95,19 +118,29 @@ export default Vue.extend({
     IconArrowLeft,
     IconInfo,
     IconExchange,
-    IconDatabase,
     IconLock,
     IconSync,
     IconWrench,
     IconAdvisor,
     IconComments,
-    IconGlobe,
-    IconCode,
     IconClipboardCheck,
+    IconUser,
+    IconChevronRight,
   },
   computed: {
-    version: function () {
-      return this.$store.state.menu.version;
+    version(): string {
+      return this.$store.state.menu?.version || "0.0.0";
+    },
+    sync(): SyncState | undefined {
+      return this.$store.state.sync;
+    },
+    insightCount(): number {
+      return this.$store.state.advisor?.insights?.length || 0;
+    },
+    accountInitials(): string {
+      const name =
+        this.sync?.user?.displayName || this.sync?.user?.email || "MA";
+      return name.slice(0, 2).toUpperCase();
     },
     isSupported: {
       get(): boolean {
@@ -135,20 +168,17 @@ export default Vue.extend({
 
       chrome.tabs.create({ url });
     },
-    openLink(url: string) {
-      window.open(url, "_blank");
-      return;
-    },
     showInfo(tab: string) {
-      if (this.$store.getters["accounts/currentlyEncrypted"]) {
-        if (tab === "SetPasswordPage") {
-          this.$store.commit("notification/alert", this.i18n.phrase_incorrect);
-          return;
-        }
+      if (
+        (this.$store.getters["accounts/currentlyEncrypted"] ||
+          this.$store.state.sync?.isLocked) &&
+        tab === "SetPasswordPage"
+      ) {
+        this.$store.commit("notification/alert", this.i18n.phrase_incorrect);
+        return;
       }
       this.$store.commit("style/showInfo");
       this.$store.commit("currentView/changeView", tab);
-      return;
     },
     syncClock() {
       chrome.permissions.request(
@@ -159,10 +189,8 @@ export default Vue.extend({
             const message = await syncTimeWithGoogle();
             this.$store.commit("notification/alert", this.i18n[message]);
           }
-          return;
         }
       );
-      return;
     },
   },
 });

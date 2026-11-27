@@ -1,14 +1,16 @@
 import { EntryStorage, BrowserStorage, isOldKey } from "../models/storage";
 import { Encryption } from "../models/encryption";
 import * as CryptoJS from "crypto-js";
-import { OTPType, OTPAlgorithm } from "../models/otp";
+import { OTPType, OTPAlgorithm, DataType } from "../models/otp";
 import { ActionContext } from "vuex";
 import { getSiteName, getMatchedEntriesHash } from "../utils";
 import { isChromium } from "../browser";
-import { StorageLocation, UserSettings } from "../models/settings";
-import { DataType } from "../models/otp";
+import { UserSettings } from "../models/settings";
+import { SyncService } from "../models/sync";
+import { getAccountSession, getActiveVaultKey } from "../models/syncStorage";
 
 const LegacyEncryption = "LegacyEncryption";
+
 export class Accounts implements Module {
   async getModule() {
     const cachedKeyInfo = await this.getCachedKeyInfo();
@@ -22,7 +24,12 @@ export class Accounts implements Module {
         )
       );
     }
-    const shouldShowPassphrase = await EntryStorage.hasEncryptionKey();
+
+    const account = await getAccountSession();
+    const vaultKey = account ? await getActiveVaultKey() : null;
+    const isAccountLocked = Boolean(account && (account.locked || !vaultKey));
+    const hasLocalKey = await EntryStorage.hasEncryptionKey();
+    const shouldShowPassphrase = isAccountLocked || hasLocalKey;
     const entries = shouldShowPassphrase ? [] : await this.getEntries();
 
     await UserSettings.updateItems();
@@ -31,13 +38,13 @@ export class Accounts implements Module {
       state: {
         entries,
         encryption,
-        defaultEncryption: cachedKeyInfo.cachedKeyId,
+        defaultEncryption: cachedKeyInfo.cachedKeyId || "",
         OTPType,
         OTPAlgorithm,
         shouldShowPassphrase,
-        sectorStart: false, // Should display timer circles?
-        sectorOffset: 0, // Offset in seconds for animations
-        second: 0, // Offset in seconds for math
+        sectorStart: false,
+        sectorOffset: 0,
+        second: 0,
         filter: true,
         siteName: await getSiteName(),
         showSearch: false,
@@ -86,7 +93,6 @@ export class Accounts implements Module {
         updateCodes(state: AccountsState) {
           let second = new Date().getSeconds();
           if (UserSettings.items.offset) {
-            // prevent second from negative
             second += Number(UserSettings.items.offset) + 60;
           }
 
@@ -94,7 +100,6 @@ export class Accounts implements Module {
           state.second = second;
 
           let currentlyEncrypted = false;
-
           for (const entry of state.entries) {
             if (entry.secret === null) {
               currentlyEncrypted = true;
@@ -110,20 +115,6 @@ export class Accounts implements Module {
             state.sectorOffset = -second;
           }
 
-          // if (second > 25) {
-          //   app.class.timeout = true;
-          // } else {
-          //   app.class.timeout = false;
-          // }
-          // if (second < 1) {
-          //   const entries = app.entries as OTP[];
-          //   for (let i = 0; i < entries.length; i++) {
-          //     if (entries[i].type !== OTPType.hotp &&
-          //         entries[i].type !== OTPType.hhex) {
-          //       entries[i].generate();
-          //     }
-          //   }
-          // }
           const entries = state.entries as OTPEntryInterface[];
           for (let i = 0; i < entries.length; i++) {
             if (
@@ -151,7 +142,10 @@ export class Accounts implements Module {
           }
         },
         pinEntry(state: AccountsState, entry: OTPEntryInterface) {
-          state.entries[entry.index].pinned = !entry.pinned;
+          const target = state.entries.find((item) => item.hash === entry.hash);
+          if (target) {
+            target.pinned = !target.pinned;
+          }
         },
         updateExport(
           state: AccountsState,
@@ -176,14 +170,38 @@ export class Accounts implements Module {
           }, {});
           state.exportEncData = { ...data.entries, ...keys };
         },
-        wrongPassword(state: AccountsState) {
-          state.wrongPassword = true;
+        wrongPassword(state: AccountsState, flag = true) {
+          state.wrongPassword = flag;
+        },
+        setPassphraseState(
+          state: AccountsState,
+          payload: {
+            shouldShowPassphrase: boolean;
+            defaultEncryption?: string;
+          }
+        ) {
+          state.shouldShowPassphrase = payload.shouldShowPassphrase;
+          if (payload.defaultEncryption !== undefined) {
+            state.defaultEncryption = payload.defaultEncryption;
+          }
         },
         initComplete(state: AccountsState) {
           state.initComplete = true;
         },
       },
       actions: {
+        resetLocalVault: async (state: ActionContext<AccountsState, object>) => {
+          state.state.encryption.clear();
+          state.commit("setPassphraseState", {
+            shouldShowPassphrase: false,
+            defaultEncryption: "",
+          });
+          state.commit("wrongPassword", false);
+          state.commit("loadCodes", []);
+          state.commit("updateExport", {});
+          state.commit("updateEncExport", { entries: {}, keys: [] });
+          state.commit("initComplete");
+        },
         deleteCode: async (
           state: ActionContext<AccountsState, object>,
           hash: string
@@ -225,36 +243,42 @@ export class Accounts implements Module {
             return;
           }
 
+          state.commit("wrongPassword", false);
           state.commit("currentView/changeView", "LoadingPage", { root: true });
 
-          // Decrypt entries
+          const account = await getAccountSession();
+          if (account && (account.locked || !(await getActiveVaultKey()))) {
+            const unlocked = await SyncService.unlockAccountVault(password);
+            if (!unlocked) {
+              state.commit("wrongPassword", true);
+              state.commit("currentView/changeView", "EnterPasswordPage", {
+                root: true,
+              });
+              return;
+            }
+            state.commit("setPassphraseState", {
+              shouldShowPassphrase: false,
+            });
+            await state.dispatch("updateEntries");
+            await state.dispatch("sync/refreshState", null, { root: true });
+            state.commit("style/hideInfo", true, { root: true });
+            return;
+          }
+
+          // Local Argon2 vault unlock
           let saltedHash = "";
           let migrationNeeded = false;
           const encKeys = await BrowserStorage.getKeys();
           if (isOldKey(encKeys)) {
-            // --- handle v2 encryption
-            // decrypt using key
             const key = CryptoJS.AES.decrypt(encKeys.enc, password).toString();
-            const isCorrectPassword = await new Promise(
-              (resolve: (value: string) => void) => {
-                const iframe = document.getElementById("argon-sandbox");
-                const message = {
-                  action: "verify",
-                  value: key,
-                  hash: encKeys.hash,
-                };
-                if (iframe) {
-                  window.addEventListener("message", (response) => {
-                    resolve(response.data.response);
-                  });
-                  // @ts-expect-error - bad typings
-                  iframe.contentWindow.postMessage(message, "*");
-                }
-              }
-            );
+            const isCorrectPassword = await postArgonMessage({
+              action: "verify",
+              value: key,
+              hash: encKeys.hash,
+            });
 
             if (!isCorrectPassword) {
-              state.commit("wrongPassword");
+              state.commit("wrongPassword", true);
               state.commit("currentView/changeView", "EnterPasswordPage", {
                 root: true,
               });
@@ -265,11 +289,8 @@ export class Accounts implements Module {
               LegacyEncryption,
               new Encryption(key, LegacyEncryption)
             );
-
             migrationNeeded = true;
           } else if (encKeys.length === 0) {
-            // --- handle v1 encryption
-            // verify current password
             state.state.encryption.set(
               LegacyEncryption,
               new Encryption(password, LegacyEncryption)
@@ -277,7 +298,7 @@ export class Accounts implements Module {
             await state.dispatch("updateEntries");
 
             if (state.getters.currentlyEncrypted) {
-              state.commit("wrongPassword");
+              state.commit("wrongPassword", true);
               state.commit("currentView/changeView", "EnterPasswordPage", {
                 root: true,
               });
@@ -286,62 +307,30 @@ export class Accounts implements Module {
 
             migrationNeeded = true;
           } else {
-            // --- handle v3 encryption
-            // TODO: let user reconcile multiple keys from sync conflicts
             for (const key of encKeys) {
-              const rawHash = await new Promise(
-                (resolve: (value: string) => void) => {
-                  const iframe = document.getElementById("argon-sandbox");
-                  const message = {
-                    action: "hash",
-                    value: password,
-                    salt: key.salt,
-                  };
-                  if (iframe) {
-                    window.addEventListener("message", (response) => {
-                      resolve(response.data.response);
-                    });
-                    // @ts-expect-error bad typings
-                    iframe.contentWindow.postMessage(message, "*");
-                  }
-                }
-              );
+              const rawHash = (await postArgonMessage({
+                action: "hash",
+                value: password,
+                salt: key.salt,
+              })) as string;
 
-              // https://passlib.readthedocs.io/en/stable/lib/passlib.hash.argon2.html#format-algorithm
               const possibleHash = rawHash.split("$")[5];
               if (!possibleHash) {
                 throw new Error("argon2 did not return a hash!");
               }
 
-              // verify user password by comparing their password hash with the
-              // hash of their password's hash
-              const isCorrectPassword = await new Promise(
-                (resolve: (value: string) => void) => {
-                  const iframe = document.getElementById("argon-sandbox");
-                  const message = {
-                    action: "verify",
-                    value: possibleHash,
-                    hash: key.hash,
-                  };
-                  if (iframe) {
-                    window.addEventListener("message", (response) => {
-                      resolve(response.data.response);
-                    });
-                    // @ts-expect-error bad typings
-                    iframe.contentWindow.postMessage(message, "*");
-                  }
-                }
-              );
+              const isCorrectPassword = await postArgonMessage({
+                action: "verify",
+                value: possibleHash,
+                hash: key.hash,
+              });
 
-              // TODO: there is a serious bug here. If two keys have the same password,
-              // then only one of them will be used for decryption.
               if (isCorrectPassword) {
                 state.state.encryption.set(
                   key.id,
                   new Encryption(possibleHash, key.id)
                 );
                 state.state.defaultEncryption = key.id;
-
                 saltedHash = possibleHash;
               }
             }
@@ -349,7 +338,7 @@ export class Accounts implements Module {
             await state.dispatch("updateEntries");
 
             if (!saltedHash) {
-              state.commit("wrongPassword");
+              state.commit("wrongPassword", true);
               state.commit("currentView/changeView", "EnterPasswordPage", {
                 root: true,
               });
@@ -357,24 +346,16 @@ export class Accounts implements Module {
             }
           }
 
-          // Migrate from older encryption if needed
           if (migrationNeeded) {
-            // gen hashes
-
-            // The hash of the user's password is used as the encryption key for user data.
             const rawSaltedHash = await genHash(password);
-            // https://passlib.readthedocs.io/en/stable/lib/passlib.hash.argon2.html#format-algorithm
             const salt = window.atob(rawSaltedHash.split("$")[4]);
             saltedHash = rawSaltedHash.split("$")[5];
-
-            // This hash is used to verify that a user decrypted `saltedHash` correctly
             const hashOfHash = await genHash(saltedHash);
 
             if (!saltedHash || !hashOfHash) {
               throw new Error("argon2 did not return a hash!");
             }
 
-            // update entry encryption
             const key: Key = {
               dataType: DataType.Key,
               id: crypto.randomUUID(),
@@ -391,28 +372,21 @@ export class Accounts implements Module {
               if (!entry.secret) {
                 continue;
               }
-
               await entry.changeEncryption(newEncryption);
-
-              // if not uuidv4 regen
               if (
                 /[0-9A-F]{8}-[0-9A-F]{4}-4[0-9A-F]{3}-[89AB][0-9A-F]{3}-[0-9A-F]{12}/i.test(
                   entry.hash
                 )
               ) {
-                entry.genUUID();
                 toRemove.push(entry.hash);
+                entry.genUUID();
               }
             }
 
-            // store key
-            await BrowserStorage.set({
-              [key.id]: key,
-            });
+            await BrowserStorage.set({ [key.id]: key });
             await EntryStorage.set(state.state.entries);
             await BrowserStorage.remove(toRemove);
             await BrowserStorage.remove("key");
-
             await state.dispatch("updateEntries");
           }
 
@@ -420,8 +394,6 @@ export class Accounts implements Module {
             throw new Error("Empty saltedHash! This should never happen.");
           }
 
-          // Encrypt any unencrypted entries.
-          // Browser sync can cause unencrypted entries to show up.
           let needUpdateStorage = false;
           const defaultEncryption = state.state.encryption.get(
             state.state.defaultEncryption
@@ -454,28 +426,23 @@ export class Accounts implements Module {
             });
           }
 
+          state.commit("setPassphraseState", { shouldShowPassphrase: false });
           state.commit("style/hideInfo", true, { root: true });
-          return;
         },
         changePassphrase: async (
           state: ActionContext<AccountsState, object>,
           password: string
         ) => {
           if (password) {
-            // The hash of the user's password is used as the encryption key for user data.
             const rawSaltedHash = await genHash(password);
-            // https://passlib.readthedocs.io/en/stable/lib/passlib.hash.argon2.html#format-algorithm
             const salt = window.atob(rawSaltedHash.split("$")[4]);
             const saltedHash = rawSaltedHash.split("$")[5];
-
-            // This hash is used to verify that a user decrypted `saltedHash` correctly
             const hashOfHash = await genHash(saltedHash);
 
             if (!saltedHash || !hashOfHash) {
               throw new Error("argon2 did not return a hash!");
             }
 
-            // change entry encryption and regen hash
             const removeKeys: string[] = [];
             const keys = await BrowserStorage.getKeys();
             if (isOldKey(keys)) {
@@ -494,7 +461,6 @@ export class Accounts implements Module {
             const linkedKeys = new Map<string, undefined>();
             for (const entry of state.state.entries) {
               await entry.changeEncryption(new Encryption(saltedHash, key.id));
-              // if not uuidv4 regen
               if (
                 /[0-9A-F]{8}-[0-9A-F]{4}-4[0-9A-F]{3}-[89AB][0-9A-F]{3}-[0-9A-F]{12}/i.test(
                   entry.hash
@@ -512,12 +478,8 @@ export class Accounts implements Module {
               }
             }
 
-            // store key
-            await BrowserStorage.set({
-              [key.id]: key,
-            });
+            await BrowserStorage.set({ [key.id]: key });
             await EntryStorage.set(state.state.entries);
-            // remove unlinked keys when there is at least one entry
             if (state.state.entries.length !== 0) {
               for (const storedKey of keys) {
                 if (!linkedKeys.has(storedKey.id)) {
@@ -537,7 +499,6 @@ export class Accounts implements Module {
 
             await state.dispatch("updateEntries");
 
-            // https://github.com/Authenticator-Extension/Authenticator/issues/412
             if (isChromium) {
               await BrowserStorage.clearLogs();
             }
@@ -569,7 +530,6 @@ export class Accounts implements Module {
             });
           }
 
-          // remove cached passphrase in old version
           UserSettings.items.encodedPhrase = undefined;
           await UserSettings.removeItem("encodedPhrase");
         },
@@ -577,7 +537,6 @@ export class Accounts implements Module {
           const entries = await this.getEntries();
 
           for (const entry of entries) {
-            // LegacyEncryption indicates that we need to use backwards compatibility logic
             if (entry.encSecret) {
               const legacyEncryption = state.state.encryption.get(
                 LegacyEncryption
@@ -604,7 +563,6 @@ export class Accounts implements Module {
             keys: await BrowserStorage.getKeys(),
           });
           state.commit("initComplete");
-          return;
         },
         clearFilter: (state: ActionContext<AccountsState, object>) => {
           state.commit("stopFilter");
@@ -612,70 +570,15 @@ export class Accounts implements Module {
             state.commit("showSearch");
           }
         },
-        migrateStorage: async (
-          state: ActionContext<AccountsState, object>,
-          newStorageLocation: string
-        ) => {
-          // sync => local
-          if (
-            UserSettings.items.storageLocation === StorageLocation.Sync &&
-            newStorageLocation === StorageLocation.Local
-          ) {
-            const syncData = await chrome.storage.sync.get();
-            await chrome.storage.local.set(syncData); // userSettings will be handled later
-            const localData = await chrome.storage.local.get();
-
-            // Double check if data was set
-            if (
-              Object.keys(syncData).every(
-                (value) => Object.keys(localData).indexOf(value) >= 0
-              )
-            ) {
-              UserSettings.items.storageLocation = StorageLocation.Local;
-              await chrome.storage.sync.clear();
-              await chrome.storage.local.set({
-                UserSettings: UserSettings.items,
-              });
-              return "updateSuccess";
-            } else {
-              throw " All data not transferred successfully.";
-            }
-            // local => sync
-          } else if (
-            UserSettings.items.storageLocation === StorageLocation.Local &&
-            newStorageLocation === StorageLocation.Sync
-          ) {
-            const localData = await chrome.storage.local.get();
-            if (localData?.UserSettings) {
-              delete localData.UserSettings;
-              await chrome.storage.sync.set(localData);
-            }
-            const syncData = await chrome.storage.sync.get();
-
-            // Double check if data was set
-            if (
-              Object.keys(localData).every(
-                (value) => Object.keys(syncData).indexOf(value) >= 0
-              )
-            ) {
-              UserSettings.items.storageLocation = StorageLocation.Sync;
-              await chrome.storage.local.clear();
-              await UserSettings.commitItems();
-              return "updateSuccess";
-            } else {
-              throw " All data not transferred successfully.";
-            }
-          }
-
-          // No change
-          return "updateSuccess";
-        },
       },
       namespaced: true,
     };
   }
 
   private async getCachedKeyInfo() {
+    if (!chrome.storage.session) {
+      return { cachedPassphrase: undefined, cachedKeyId: undefined };
+    }
     const {
       cachedPassphrase,
       cachedKeyId,
@@ -685,31 +588,40 @@ export class Accounts implements Module {
   }
 
   private async getEntries() {
-    const otpEntries = await EntryStorage.get();
-    return otpEntries;
+    return EntryStorage.get();
   }
 }
 
-async function genHash(value: string) {
+async function postArgonMessage(message: Record<string, unknown>) {
+  return new Promise((resolve) => {
+    const iframe = document.getElementById("argon-sandbox");
+    if (!iframe) {
+      resolve(false);
+      return;
+    }
+    const listener = (response: MessageEvent) => {
+      if (response.source !== (iframe as HTMLIFrameElement).contentWindow) {
+        return;
+      }
+      window.removeEventListener("message", listener);
+      resolve(response.data.response);
+    };
+    window.addEventListener("message", listener);
+    // @ts-expect-error bad typings
+    iframe.contentWindow.postMessage(message, "*");
+  });
+}
+
+async function genHash(value: string): Promise<string> {
   const randomValues = window.crypto.getRandomValues(new Uint16Array(8));
   let salt = "";
   for (const byte of randomValues) {
     salt += byte.toString(16);
   }
 
-  return new Promise((resolve: (value: string) => void) => {
-    const iframe = document.getElementById("argon-sandbox");
-    const message = {
-      action: "hash",
-      value: value,
-      salt,
-    };
-    if (iframe) {
-      window.addEventListener("message", (response) => {
-        resolve(response.data.response);
-      });
-      // @ts-expect-error bad typings
-      iframe.contentWindow.postMessage(message, "*");
-    }
-  });
+  return (await postArgonMessage({
+    action: "hash",
+    value,
+    salt,
+  })) as string;
 }

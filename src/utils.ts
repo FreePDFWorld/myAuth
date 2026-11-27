@@ -138,10 +138,31 @@ function isMatchedEntry(
 
 export async function getCurrentTab() {
   const currentWindow = await chrome.windows.getCurrent();
-  const queryOptions = { active: true, windowId: currentWindow.id };
-  // `tab` will either be a `tabs.Tab` instance or `undefined`.
-  const [tab] = await chrome.tabs.query(queryOptions);
-  return tab;
+  if (currentWindow.type === "normal" && currentWindow.id !== undefined) {
+    const [tab] = await chrome.tabs.query({
+      active: true,
+      windowId: currentWindow.id,
+    });
+    if (tab) {
+      return tab;
+    }
+  }
+
+  const normalWindows = await chrome.windows.getAll({
+    populate: true,
+    windowTypes: ["normal"],
+  });
+  const focused = normalWindows.find((w) => w.focused) || normalWindows[0];
+  const activeTab = focused?.tabs?.find((t) => t.active) || focused?.tabs?.[0];
+  if (activeTab) {
+    return activeTab;
+  }
+
+  const [fallbackTab] = await chrome.tabs.query({
+    active: true,
+    lastFocusedWindow: true,
+  });
+  return fallbackTab;
 }
 
 interface TabWithIdAndURL extends chrome.tabs.Tab {
@@ -150,13 +171,169 @@ interface TabWithIdAndURL extends chrome.tabs.Tab {
 }
 
 export function okToInjectContentScript(
-  tab: chrome.tabs.Tab
+  tab?: chrome.tabs.Tab
 ): tab is TabWithIdAndURL {
-  return (
-    tab.id !== undefined &&
-    tab.url !== undefined &&
-    (tab.url.startsWith("https://") ||
-      tab.url.startsWith("http://") ||
-      tab.url.startsWith("file://"))
+  return Boolean(
+    tab &&
+      tab.id !== undefined &&
+      tab.url !== undefined &&
+      (tab.url.startsWith("https://") ||
+        tab.url.startsWith("http://") ||
+        tab.url.startsWith("file://"))
   );
+}
+
+function isRestrictedBrowserUrl(url?: string): boolean {
+  if (!url) return false;
+  return (
+    url.startsWith("chrome://") ||
+    url.startsWith("chrome-extension://") ||
+    url.startsWith("chrome-search://") ||
+    url.startsWith("edge://") ||
+    url.startsWith("extension://") ||
+    url.startsWith("brave://") ||
+    url.startsWith("opera://") ||
+    url.startsWith("vivaldi://") ||
+    url.startsWith("arc://") ||
+    url.startsWith("devtools://") ||
+    url.startsWith("about:") ||
+    url.startsWith("view-source:") ||
+    url.startsWith("https://chrome.google.com/webstore") ||
+    url.startsWith("https://chromewebstore.google.com") ||
+    url.startsWith("https://microsoftedge.microsoft.com/addons") ||
+    url.startsWith("https://addons.opera.com")
+  );
+}
+
+function sendRuntimeMessage(message: unknown): Promise<unknown> {
+  return new Promise((resolve) => {
+    chrome.runtime.sendMessage(message, (res) => {
+      void chrome.runtime.lastError;
+      resolve(res);
+    });
+  });
+}
+
+function requestAllUrlsPermission(): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (!chrome.permissions?.request) {
+      resolve(false);
+      return;
+    }
+    chrome.permissions.request({ origins: ["<all_urls>"] }, (granted) => {
+      void chrome.runtime.lastError;
+      resolve(Boolean(granted));
+    });
+  });
+}
+
+export async function startTabQrCapture(options: {
+  isSidePanel?: boolean;
+  localFileWarnMessage: string;
+  captureFailedMessage: string;
+  confirmLocalFile: (msg: string) => Promise<boolean>;
+  onError: (msg: string) => void;
+  onSuccess: () => void;
+}): Promise<void> {
+  // Check/acquire host permission first from Side Panel if needed so activeTab is never a silent blocker
+  let tab = await getCurrentTab();
+
+  if (!tab || tab.id === undefined) {
+    options.onError(
+      "No active browser tab found. Switch to a webpage showing the QR code and try again."
+    );
+    return;
+  }
+
+  if (isRestrictedBrowserUrl(tab.url)) {
+    options.onError(
+      "Cannot scan browser system or Chrome Web Store pages. Open a normal website tab with the QR code, or use Import QR Images."
+    );
+    return;
+  }
+
+  // If url is hidden (e.g. Side Panel without activeTab) or executeScript fails, request <all_urls> cleanly
+  const injectAndStart = async (targetTab: chrome.tabs.Tab): Promise<boolean> => {
+    if (targetTab.id === undefined) return false;
+    await chrome.scripting.executeScript({
+      target: { tabId: targetTab.id },
+      files: ["/dist/content.js"],
+    });
+    await chrome.scripting.insertCSS({
+      target: { tabId: targetTab.id },
+      files: ["/css/content.css"],
+    });
+
+    if (targetTab.url?.startsWith("file:")) {
+      if (await options.confirmLocalFile(options.localFileWarnMessage)) {
+        window.open("import.html?QrImport", "_blank");
+        return false;
+      }
+    }
+
+    await sendRuntimeMessage({ action: "updateContentTab", data: targetTab });
+    return new Promise<boolean>((resolve) => {
+      chrome.tabs.sendMessage(targetTab.id!, { action: "capture" }, (result) => {
+        if (chrome.runtime.lastError || result !== "beginCapture") {
+          resolve(false);
+        } else {
+          resolve(true);
+        }
+      });
+    });
+  };
+
+  let started = false;
+  const needsAllUrls = options.isSidePanel || !okToInjectContentScript(tab);
+
+  if (needsAllUrls) {
+    const granted = await requestAllUrlsPermission();
+    if (granted) {
+      tab = await getCurrentTab();
+    } else if (!okToInjectContentScript(tab)) {
+      options.onError(
+        "Website capture access was not granted. Click the myAuth toolbar icon on the page, or grant permission when prompted."
+      );
+      return;
+    }
+  }
+
+  if (!tab || tab.id === undefined) {
+    options.onError(options.captureFailedMessage);
+    return;
+  }
+
+  if (isRestrictedBrowserUrl(tab.url)) {
+    options.onError(
+      "Cannot scan browser system or Chrome Web Store pages. Open a normal website tab with the QR code, or use Import QR Images."
+    );
+    return;
+  }
+
+  try {
+    started = await injectAndStart(tab);
+  } catch (firstErr) {
+    const granted = await requestAllUrlsPermission();
+    if (granted) {
+      try {
+        tab = await getCurrentTab();
+        if (tab && okToInjectContentScript(tab)) {
+          started = await injectAndStart(tab);
+        }
+      } catch (secondErr) {
+        console.error("QR scan retry failed:", secondErr);
+      }
+    } else {
+      console.error("QR scan injection failed:", firstErr);
+    }
+  }
+
+  if (!started) {
+    options.onError(
+      "Unable to start QR scanner on this tab. If scanning from Side Panel, allow site capture access or use 'Import QR Images'."
+    );
+    return;
+  }
+
+  options.onSuccess();
 }

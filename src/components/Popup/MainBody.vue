@@ -1,29 +1,88 @@
 <template>
-  <div
+  <main
     id="codes"
-    v-bind:class="{ filter: shouldFilter && filter, search: showSearch }"
+    class="ma-main"
+    v-bind:class="{ filter: shouldFilter && filter, search: entries.length > 0 || showSearch }"
   >
-    <!-- Filter -->
-    <div class="under-header" id="filter" v-on:click="clearFilter()">
-      {{ i18n.show_all_entries }}
+    <!-- Smart Site Filter Banner -->
+    <div class="under-header ma-filter-banner" id="filter" v-on:click="clearFilter()">
+      <span>Matched for current website</span>
+      <span class="ma-filter-link">{{ i18n.show_all_entries }}</span>
     </div>
-    <!-- Search -->
-    <div class="under-header" id="search">
-      <input
-        id="searchInput"
-        v-model="searchText"
-        v-bind:placeholder="i18n.search"
-        type="text"
-        tabindex="-1"
-      />
-      <div id="searchHint" v-if="searchText === ''">
-        <div></div>
-        <div id="searchHintBorder">/</div>
-        <div></div>
+
+    <!-- Search Bar -->
+    <div class="under-header ma-search-wrap" id="search" v-if="entries.length > 0 || showSearch">
+      <div class="ma-search-box">
+        <IconSearch class="ma-search-icon" />
+        <input
+          id="searchInput"
+          v-model="searchText"
+          v-bind:placeholder="i18n.search"
+          type="text"
+          autocomplete="off"
+        />
+        <button
+          v-if="searchText !== ''"
+          type="button"
+          class="ma-search-clear"
+          v-on:click="searchText = ''"
+          aria-label="Clear search"
+        >
+          <IconClose />
+        </button>
+        <div id="searchHint" v-else>
+          <div id="searchHintBorder">/</div>
+        </div>
       </div>
     </div>
-    <!-- Entries -->
+
+    <!-- Workspace / Folder Filter Chips -->
     <div
+      class="ma-folder-chips"
+      v-if="(availableFolders.length > 0 || hasRecentEntries) && !style.isEditing"
+    >
+      <button
+        type="button"
+        class="ma-chip"
+        :class="{ 'is-active': selectedFolder === 'ALL' }"
+        v-on:click="selectedFolder = 'ALL'"
+      >
+        All
+      </button>
+      <button
+        v-if="hasRecentEntries"
+        type="button"
+        class="ma-chip"
+        :class="{ 'is-active': selectedFolder === 'RECENT' }"
+        v-on:click="selectedFolder = 'RECENT'"
+      >
+        Recent
+      </button>
+      <button
+        v-for="folder in availableFolders"
+        :key="folder"
+        type="button"
+        class="ma-chip"
+        :class="{ 'is-active': selectedFolder === folder }"
+        v-on:click="selectedFolder = folder"
+      >
+        {{ folder }}
+      </button>
+    </div>
+
+    <!-- Local-only notice strip when logged out with existing local entries -->
+    <div
+      class="ma-mode-strip"
+      v-if="entries.length > 0 && !sync.isLoggedIn && !style.isEditing"
+      v-on:click="openAccountSync()"
+    >
+      <span>Saved locally on this browser</span>
+      <span class="ma-mode-cta">Enable Sync &rarr;</span>
+    </div>
+
+    <!-- Entries List -->
+    <div
+      class="ma-entries-list"
       v-dragula
       drake="entryDrake"
       v-on:keydown.down="focusNextEntry()"
@@ -32,43 +91,66 @@
       v-on:keydown.left="focusLastEntry()"
     >
       <EntryComponent
-        v-for="entry in entries"
+        v-for="entry in displayedEntries"
         :key="entry.hash"
         v-bind:filtered="!entry.pinned && !isMatchedEntry(entry)"
-        v-bind:notSearched="!isSearchedEntry(entry)"
+        v-bind:notSearched="!isSearchedEntry(entry) || !isFolderMatch(entry)"
         v-bind:entry="entry"
         v-bind:tabindex="getTabindex(entry)"
+        v-on:used="refreshUsageStats()"
       />
-      <div class="no-entry" v-if="entries.length === 0 && initComplete">
-        <IconKey />
-        <p>
-          {{ i18n.no_entires }}
-          <a href="#" v-on:click="openLink('https://otp.ee/quickstart')">{{
-            i18n.learn_more
-          }}</a>
+
+      <!-- Empty State -->
+      <div class="no-entry ma-empty-state" v-if="entries.length === 0 && initComplete">
+        <div class="ma-empty-badge">
+          <IconKey />
+        </div>
+        <h3 class="ma-empty-title">{{ i18n.no_entires }}</h3>
+        <p class="ma-empty-desc" v-if="sync.isLoggedIn">
+          Signed in as <strong>{{ sync.user && sync.user.email }}</strong>. New codes are encrypted end-to-end and synced across your browsers.
         </p>
+        <p class="ma-empty-desc" v-else>
+          Codes added now are saved locally on this device only. Sign in to sync across browsers.
+        </p>
+        <div class="ma-empty-actions">
+          <button type="button" class="ma-btn ma-btn-primary" v-on:click="openAddMethod()">
+            {{ i18n.add_code }}
+          </button>
+          <button
+            v-if="!sync.isLoggedIn"
+            type="button"
+            class="ma-btn ma-btn-secondary"
+            v-on:click="openAccountSync()"
+          >
+            {{ i18n.sign_in }} to Sync
+          </button>
+        </div>
       </div>
     </div>
-  </div>
+  </main>
 </template>
 <script lang="ts">
 import Vue from "vue";
 import { mapState, mapGetters } from "vuex";
 import { OTPEntry } from "../../models/otp";
 import { EntryStorage } from "../../models/storage";
+import { getUsageStats } from "../../models/syncStorage";
 
 import EntryComponent from "./EntryComponent.vue";
-
-// import IconPlus from "../../../svg/plus.svg";
 import IconKey from "../../../svg/key-solid.svg";
+import IconSearch from "../../../svg/search.svg";
+import IconClose from "../../../svg/x-circle.svg";
 
 const computed: {
   filter: () => boolean;
   showSearch: () => boolean;
+  initComplete: () => boolean;
   shouldFilter: () => boolean;
   entries: () => OTPEntry[];
+  style: () => StyleState["style"];
 } = {
   ...mapState("accounts", ["filter", "showSearch", "initComplete"]),
+  ...mapState("style", ["style"]),
   ...mapGetters("accounts", ["shouldFilter", "entries"]),
 };
 
@@ -76,13 +158,68 @@ export default Vue.extend({
   data: function () {
     return {
       searchText: "",
+      selectedFolder: "ALL" as string,
+      usageStats: {} as Record<string, number>,
     };
   },
-  computed,
+  computed: {
+    ...computed,
+    sync(): SyncState {
+      return this.$store.state.sync;
+    },
+    availableFolders(): string[] {
+      const set = new Set<string>();
+      for (const entry of this.entries) {
+        const f = (entry.folder || "").trim();
+        if (f) {
+          set.add(f);
+        }
+      }
+      return Array.from(set).sort((a, b) => a.localeCompare(b));
+    },
+    hasRecentEntries(): boolean {
+      const entries = this.entries;
+      return entries.some((e) => (this.usageStats[e.hash] || 0) > 0);
+    },
+    displayedEntries(): OTPEntry[] {
+      if (this.selectedFolder === "RECENT" && !this.style.isEditing) {
+        return this.entries
+          .slice()
+          .sort(
+            (a, b) =>
+              (this.usageStats[b.hash] || 0) - (this.usageStats[a.hash] || 0)
+          );
+      }
+      return this.entries;
+    },
+  },
+  watch: {
+    "style.isEditing"(editing: boolean) {
+      if (editing && this.selectedFolder === "RECENT") {
+        this.selectedFolder = "ALL";
+      }
+    },
+  },
   methods: {
-    openLink(url: string) {
-      window.open(url, "_blank");
-      return;
+    async refreshUsageStats() {
+      this.usageStats = await getUsageStats();
+    },
+    isFolderMatch(entry: OTPEntry) {
+      if (this.style.isEditing || this.selectedFolder === "ALL") {
+        return true;
+      }
+      if (this.selectedFolder === "RECENT") {
+        return (this.usageStats[entry.hash] || 0) > 0;
+      }
+      return (entry.folder || "").trim() === this.selectedFolder;
+    },
+    openAddMethod() {
+      this.$store.commit("style/showInfo");
+      this.$store.commit("currentView/changeView", "AddMethodPage");
+    },
+    openAccountSync() {
+      this.$store.commit("style/showInfo");
+      this.$store.commit("currentView/changeView", "AccountPage");
     },
     isMatchedEntry(entry: OTPEntry) {
       for (const hash of this.$store.getters["accounts/matchedEntries"]) {
@@ -96,14 +233,12 @@ export default Vue.extend({
       if (this.searchText === "") {
         return true;
       }
-      if (
-        entry.issuer.toLowerCase().includes(this.searchText.toLowerCase()) ||
-        entry.account.toLowerCase().includes(this.searchText.toLowerCase())
-      ) {
-        return true;
-      } else {
-        return false;
-      }
+      const q = this.searchText.toLowerCase();
+      return (
+        entry.issuer.toLowerCase().includes(q) ||
+        entry.account.toLowerCase().includes(q) ||
+        (entry.folder || "").toLowerCase().includes(q)
+      );
     },
     clearFilter() {
       this.$store.dispatch("accounts/clearFilter");
@@ -111,6 +246,7 @@ export default Vue.extend({
     isEntryVisible(entry: OTPEntry) {
       return (
         this.isSearchedEntry(entry) &&
+        this.isFolderMatch(entry) &&
         (entry.pinned ||
           !this.shouldFilter ||
           !this.filter ||
@@ -118,10 +254,9 @@ export default Vue.extend({
       );
     },
     getTabindex(entry: OTPEntry) {
-      const firstEntry = this.entries.find((entry) =>
-        this.isEntryVisible(entry)
+      const firstEntry = this.displayedEntries.find((item) =>
+        this.isEntryVisible(item)
       );
-
       return entry === firstEntry ? 0 : -1;
     },
     findNextEntryIndex(reverse: boolean) {
@@ -137,7 +272,6 @@ export default Vue.extend({
         return -1;
       }
 
-      // reverse modify origin array, and use slice() to make a clone first
       const _entries = reverse ? this.entries.slice().reverse() : this.entries;
 
       let nextIndex = _entries.findIndex(
@@ -167,18 +301,13 @@ export default Vue.extend({
     },
   },
   created() {
-    // Don't drag if !isEditing
+    void this.refreshUsageStats();
     this.$dragula.$service.options("entryDrake", {
-      invalid: () => {
-        if (!this.$store.state.style.style.isEditing) {
-          return true;
-        } else {
-          return false;
-        }
-      },
+      invalid: () =>
+        !this.$store.state.style.style.isEditing ||
+        this.selectedFolder === "RECENT",
     });
 
-    // Update entry index if dragged
     this.$dragula.$service.eventBus.$on(
       "dropModel",
       async ({
@@ -193,13 +322,15 @@ export default Vue.extend({
           to: dropIndex,
         });
         await EntryStorage.set(this.$store.state.accounts.entries);
+        void this.$store.dispatch("sync/autoSyncIfEnabled");
       }
     );
   },
   components: {
     EntryComponent,
-    // IconPlus,
     IconKey,
+    IconSearch,
+    IconClose,
   },
 });
 </script>

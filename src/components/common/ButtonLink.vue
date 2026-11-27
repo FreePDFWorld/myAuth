@@ -2,7 +2,11 @@
   <a
     :href="href"
     :download="download"
-    :class="{ 'button-small': type === 'small', button: !type }"
+    :class="[
+      'ma-btn',
+      type === 'small' ? 'ma-btn-sm' : '',
+      variant ? `ma-btn-${variant}` : 'ma-btn-secondary',
+    ]"
     target="_blank"
   >
     <slot></slot>
@@ -12,6 +16,6 @@
 import Vue from "vue";
 
 export default Vue.extend({
-  props: ["type", "href", "download"],
+  props: ["type", "variant", "href", "download"],
 });
 </script>

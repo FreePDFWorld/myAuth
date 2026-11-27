@@ -2,6 +2,11 @@ node_modules
 dist
 firefox
 chrome
+edge
+test
+server/dist
+server/dist-test
+server/dist-client-test
 scripts
 webpack.config.js
 webpack.prod.js

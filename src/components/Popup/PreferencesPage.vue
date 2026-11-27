@@ -1,78 +1,91 @@
 <template>
-  <div>
-    <a-select-input
-      :label="i18n.theme"
-      v-model="theme"
-      style="margin-left: 10px"
-    >
-      <option value="normal">{{ i18n.theme_light }}</option>
-      <option value="dark">{{ i18n.theme_dark }}</option>
-      <option value="simple">{{ i18n.theme_simple }}</option>
-      <option value="compact">{{ i18n.theme_compact }}</option>
-      <option value="accessibility">{{ i18n.theme_high_contrast }}</option>
-      <option value="flat">{{ i18n.theme_flat }}</option>
-    </a-select-input>
-    <a-select-input
-      :label="i18n.scale"
-      v-model="zoom"
-      style="margin-left: 10px"
-    >
-      <option value="125">125%</option>
-      <option value="100">100%</option>
-      <option value="90">90%</option>
-      <option value="80">80%</option>
-      <option value="67">67%</option>
-      <option value="57">57%</option>
-      <option value="50">50%</option>
-      <option value="40">40%</option>
-      <option value="33">33%</option>
-      <option value="25">25%</option>
-      <option value="20">20%</option>
-    </a-select-input>
-    <a-toggle-input :label="i18n.use_autofill" v-model="useAutofill" />
-    <a-toggle-input
-      :label="i18n.browser_sync"
-      v-model="browserSync"
-      :disabled="storageArea"
-      @change="migrateStorage()"
-    />
-    <a-toggle-input :label="i18n.smart_filter" v-model="smartFilter" />
-    <a-toggle-input
-      :label="i18n.enable_context_menu"
-      v-model="enableContextMenu"
-      @change="requireContextMenuPermission()"
-      v-if="isSupported"
-    />
-    <div class="control-group" v-show="!!defaultEncryption">
-      <label class="combo-label">{{ i18n.autolock }}</label>
-      <input
-        class="input"
-        type="number"
-        min="0"
-        style="width: 70px; text-align: center"
-        v-model="autolock"
-        :disabled="Boolean(enforceAutolock)"
-      />
-      <span class="combo-label" style="margin-left: 0; margin-right: 20px">{{
-        i18n.minutes
-      }}</span>
+  <div class="ma-stack">
+    <div class="ma-card-panel">
+      <a-select-input :label="i18n.theme" v-model="theme">
+        <option value="normal">{{ i18n.theme_light }}</option>
+        <option value="dark">{{ i18n.theme_dark }}</option>
+        <option value="accessibility">{{ i18n.theme_high_contrast }}</option>
+      </a-select-input>
+      <a-select-input :label="i18n.scale" v-model="zoom">
+        <option value="125">125%</option>
+        <option value="100">100%</option>
+        <option value="90">90%</option>
+        <option value="80">80%</option>
+        <option value="67">67%</option>
+      </a-select-input>
     </div>
-    <a-button @click="popOut()">{{ i18n.popout }}</a-button>
+
+    <div class="ma-card-panel">
+      <a-toggle-input :label="i18n.use_autofill" v-model="useAutofill" />
+      <a-toggle-input :label="i18n.smart_filter" v-model="smartFilter" />
+      <a-toggle-input
+        :label="i18n.enable_context_menu"
+        v-model="enableContextMenu"
+        @change="requireContextMenuPermission()"
+        v-if="isSupported"
+      />
+      <div class="control-group ma-control-row" v-show="!!defaultEncryption || isLoggedIn">
+        <label class="combo-label ma-control-label">{{ i18n.autolock }}</label>
+        <div class="ma-inline-number">
+          <input
+            class="ma-number-input"
+            type="number"
+            min="0"
+            v-model="autolock"
+            :disabled="Boolean(enforceAutolock)"
+          />
+          <span class="ma-unit">{{ i18n.minutes }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="ma-stack-sm">
+      <a-button
+        v-if="!firefoxBrowser && !isSidePanel"
+        variant="secondary"
+        @click="openSidePanel()"
+      >
+        Open in Chrome Side Panel
+      </a-button>
+      <a-button variant="secondary" @click="popOut()">{{ i18n.popout }}</a-button>
+    </div>
   </div>
 </template>
 <script lang="ts">
 import Vue from "vue";
 import { isFirefox, isSafari } from "../../browser";
-import { UserSettings } from "../../models/settings";
 
 export default Vue.extend({
+  data() {
+    return {
+      firefoxBrowser: isFirefox,
+      currentWindowId: undefined as number | undefined,
+    };
+  },
+  created() {
+    if (chrome.windows?.getCurrent) {
+      chrome.windows.getCurrent({ populate: false }, (win) => {
+        if (!chrome.runtime.lastError && win?.id !== undefined) {
+          this.currentWindowId = win.id;
+        }
+      });
+    }
+  },
   computed: {
+    isSidePanel(): boolean {
+      const params = new URLSearchParams(document.location.search.substring(1));
+      return (
+        Boolean(params.get("sidepanel")) ||
+        document.body.classList.contains("is-sidepanel") ||
+        window.location.pathname.endsWith("/sidepanel.html")
+      );
+    },
     zoom: {
       get(): number {
         return this.$store.state.menu.zoom;
       },
       set(zoom: number) {
-        this.$store.commit("menu/setZoom", zoom);
+        this.$store.commit("menu/setZoom", Number(zoom));
       },
     },
     useAutofill: {
@@ -81,6 +94,16 @@ export default Vue.extend({
       },
       set(useAutofill: boolean) {
         this.$store.commit("menu/setAutofill", useAutofill);
+        if (useAutofill) {
+          chrome.permissions.request(
+            { origins: ["https://*/*", "http://*/*"] },
+            () => {
+              chrome.runtime.sendMessage({ action: "refreshInlineAutofill" });
+            }
+          );
+        } else {
+          chrome.runtime.sendMessage({ action: "refreshInlineAutofill" });
+        }
       },
     },
     smartFilter: {
@@ -89,10 +112,12 @@ export default Vue.extend({
       },
       set(smartFilter: boolean) {
         this.$store.commit("menu/setSmartFilter", smartFilter);
-        this.$store.commit(
-          "notification/alert",
-          this.i18n.activate_auto_filter
-        );
+        if (smartFilter) {
+          this.$store.commit(
+            "notification/alert",
+            this.i18n.activate_auto_filter
+          );
+        }
       },
     },
     enableContextMenu: {
@@ -114,6 +139,9 @@ export default Vue.extend({
     defaultEncryption(): string {
       return this.$store.state.accounts.defaultEncryption;
     },
+    isLoggedIn(): boolean {
+      return Boolean(this.$store.state.sync?.isLoggedIn);
+    },
     enforceAutolock() {
       return this.$store.state.menu.enforceAutolock;
     },
@@ -121,24 +149,12 @@ export default Vue.extend({
       get(): number {
         if (this.$store.state.menu.enforceAutolock) {
           return this.$store.state.menu.enforceAutolock;
-        } else {
-          return this.$store.state.menu.autolock;
         }
+        return this.$store.state.menu.autolock;
       },
       set(autolock: number) {
         this.$store.commit("menu/setAutolock", autolock);
         chrome.runtime.sendMessage({ action: "resetAutolock" });
-      },
-    },
-    storageArea() {
-      return this.$store.state.menu.storageArea;
-    },
-    browserSync: {
-      get(): boolean {
-        return this.newStorageLocation === "sync";
-      },
-      set(value) {
-        this.newStorageLocation = value ? "sync" : "local";
       },
     },
     isSupported: {
@@ -147,45 +163,32 @@ export default Vue.extend({
       },
     },
   },
-  data() {
-    return {
-      newStorageLocation: "",
-    };
-  },
-  created() {
-    UserSettings.updateItems().then(() => {
-      this.newStorageLocation =
-        this.$store.state.menu.storageArea ||
-        UserSettings.items.storageLocation;
-    });
-  },
   methods: {
-    popOut() {
-      let windowType;
-      if (isFirefox) {
-        windowType = "detached_panel";
-      } else {
-        windowType = "panel";
+    openSidePanel() {
+      const sidePanelApi = (
+        chrome as unknown as {
+          sidePanel?: { open?: (opts: { windowId: number }) => Promise<void> };
+        }
+      ).sidePanel;
+      if (sidePanelApi?.open && this.currentWindowId !== undefined) {
+        void sidePanelApi
+          .open({ windowId: this.currentWindowId })
+          .then(() => window.close())
+          .catch(() => {
+            chrome.runtime.sendMessage({ action: "openSidePanel" }, () => window.close());
+          });
+        return;
       }
+      chrome.runtime.sendMessage({ action: "openSidePanel" }, () => window.close());
+    },
+    popOut() {
+      const windowType = isFirefox ? "detached_panel" : "panel";
       chrome.windows.create({
         url: chrome.runtime.getURL("view/popup.html?popup=true"),
         type: windowType as chrome.windows.createTypeEnum,
         height: window.innerHeight,
         width: window.innerWidth,
       });
-    },
-    migrateStorage() {
-      this.$store.commit("currentView/changeView", "LoadingPage");
-      this.$store
-        .dispatch("accounts/migrateStorage", this.newStorageLocation)
-        .then((m) => {
-          this.$store.commit("notification/alert", this.i18n[m]);
-          this.$store.commit("currentView/changeView", "PreferencesPage");
-        }),
-        (r: string) => {
-          this.$store.commit("notification/alert", this.i18n.updateFailure + r);
-          this.$store.commit("currentView/changeView", "PreferencesPage");
-        };
     },
     requireContextMenuPermission() {
       chrome.permissions.request(

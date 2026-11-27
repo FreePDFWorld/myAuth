@@ -1,6 +1,7 @@
 <template>
-  <div class="text">
-    {{ i18n.loading }}
+  <div class="ma-loading">
+    <div class="ma-spinner"></div>
+    <p>{{ i18n.loading }}</p>
   </div>
 </template>
 <script lang="ts">

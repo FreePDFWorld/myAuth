@@ -1,10 +1,11 @@
 <template>
-  <div class="control-group">
-    <label class="combo-label">{{ label }}</label>
+  <div class="control-group ma-control-row">
+    <label class="combo-label ma-control-label">{{ label }}</label>
     <input
-      class="checkbox"
+      class="checkbox ma-switch"
       type="checkbox"
       :checked="checked"
+      :disabled="disabled"
       @change="$emit('change', $event.target.checked)"
     />
   </div>
@@ -16,6 +17,7 @@ export default Vue.extend({
   props: {
     label: String,
     checked: Boolean,
+    disabled: Boolean,
   },
   model: {
     prop: "checked",

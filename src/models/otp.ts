@@ -27,6 +27,7 @@ export enum OTPAlgorithm {
 export enum DataType {
   OTPStorage = "OTPStorage",
   EncOTPStorage = "EncOTPStorage",
+  MyAuthVaultEntry = "MyAuthVaultEntry",
   Key = "Key",
 }
 
@@ -53,6 +54,7 @@ export class OTPEntry implements OTPEntryInterface {
   issuer: string;
   secret: string | null;
   account: string;
+  folder: string;
   hash: string;
   counter: number;
   period: number;
@@ -64,11 +66,13 @@ export class OTPEntry implements OTPEntryInterface {
   encSecret?: string;
   keyId?: string;
   code = "&bull;&bull;&bull;&bull;&bull;&bull;";
+  nextCode = "";
 
   constructor(
     entry:
       | {
           account?: string;
+          folder?: string;
           encrypted: boolean;
           index: number;
           issuer?: string;
@@ -99,10 +103,10 @@ export class OTPEntry implements OTPEntryInterface {
       this.hash = entry.hash;
       this.keyId = entry.keyId;
 
-      // defaults
       this.type = OTPType.totp;
       this.issuer = "";
       this.account = "";
+      this.folder = "";
       this.counter = 0;
       this.period = 30;
       this.digits = 6;
@@ -110,7 +114,6 @@ export class OTPEntry implements OTPEntryInterface {
       this.pinned = false;
       return;
     } else if (entry.encrypted) {
-      // v2 encryption backwards compat logic
       this.secret = null;
       this.encSecret = entry.secret;
     } else {
@@ -118,46 +121,17 @@ export class OTPEntry implements OTPEntryInterface {
     }
 
     this.type = entry.type;
-    if (entry.issuer) {
-      this.issuer = entry.issuer;
-    } else {
-      this.issuer = "";
-    }
-    if (entry.account) {
-      this.account = entry.account;
-    } else {
-      this.account = "";
-    }
-    if (entry.hash) {
-      this.hash = entry.hash;
-    } else {
-      this.hash = crypto.randomUUID();
-    }
-    if (entry.counter) {
-      this.counter = entry.counter;
-    } else {
-      this.counter = 0;
-    }
-    if (entry.digits) {
-      this.digits = entry.digits;
-    } else {
-      this.digits = 6;
-    }
-    if (entry.algorithm) {
-      this.algorithm = entry.algorithm;
-    } else {
-      this.algorithm = OTPAlgorithm.SHA1;
-    }
-    if (entry.pinned) {
-      this.pinned = entry.pinned;
-    } else {
-      this.pinned = false;
-    }
-    if (this.type === OTPType.totp && entry.period) {
-      this.period = entry.period;
-    } else {
-      this.period = 30;
-    }
+    this.issuer = entry.issuer || "";
+    this.account = entry.account || "";
+    this.folder = (entry.folder || "").trim();
+    this.hash = entry.hash || crypto.randomUUID();
+    this.counter = entry.counter || 0;
+    this.digits = entry.digits || 6;
+    this.algorithm = entry.algorithm || OTPAlgorithm.SHA1;
+    this.pinned = entry.pinned || false;
+    this.period =
+      this.type === OTPType.totp && entry.period ? entry.period : 30;
+
     if (this.type !== OTPType.hotp && this.type !== OTPType.hhex) {
       this.generate();
     }
@@ -165,21 +139,23 @@ export class OTPEntry implements OTPEntryInterface {
 
   async create() {
     await EntryStorage.add(this);
-    return;
+    chrome.runtime?.sendMessage?.({ action: "autoSync" }, () => {
+      void chrome.runtime.lastError;
+    });
   }
 
   async update() {
     await EntryStorage.update(this);
-    return;
+    chrome.runtime?.sendMessage?.({ action: "autoSync" }, () => {
+      void chrome.runtime.lastError;
+    });
   }
 
   changeEncryption(encryption: EncryptionInterface) {
     if (!this.secret) {
       return;
     }
-
     this.encryption = encryption;
-    return;
   }
 
   applyEncryption(encryption: EncryptionInterface) {
@@ -188,7 +164,6 @@ export class OTPEntry implements OTPEntryInterface {
     }
 
     if (this.encSecret) {
-      // v2 encryption
       this.secret = encryption.decryptSecretString(this.encSecret);
       if (this.secret) {
         this.encSecret = "";
@@ -196,7 +171,6 @@ export class OTPEntry implements OTPEntryInterface {
       return;
     }
 
-    // check if its a rawotpstorage
     const decryptedData = encryption.decryptEncSecret(this);
     if (decryptedData === null) {
       return;
@@ -215,6 +189,7 @@ export class OTPEntry implements OTPEntryInterface {
     }
 
     this.account = decryptedData.account || "";
+    this.folder = (decryptedData.folder || "").trim();
     // @ts-expect-error need a better way to do this
     this.algorithm = OTPAlgorithm[decryptedData.algorithm] || OTPAlgorithm.SHA1;
     this.counter = decryptedData.counter || 0;
@@ -236,7 +211,9 @@ export class OTPEntry implements OTPEntryInterface {
 
   async delete() {
     await EntryStorage.delete(this);
-    return;
+    chrome.runtime?.sendMessage?.({ action: "autoSync" }, () => {
+      void chrome.runtime.lastError;
+    });
   }
 
   async next() {
@@ -248,7 +225,6 @@ export class OTPEntry implements OTPEntryInterface {
       this.counter++;
       await this.update();
     }
-    return;
   }
 
   genUUID() {
@@ -258,10 +234,6 @@ export class OTPEntry implements OTPEntryInterface {
   generate() {
     const offset = UserSettings.items ? UserSettings.items.offset : 0;
     if (!UserSettings.items) {
-      // browser storage is async, so we need to wait for it to load
-      // and re-generate the code
-      // don't change the code to async, it will break the mutation
-      // for Accounts store to export data
       UserSettings.updateItems().then(() => {
         this.generate();
       });
@@ -269,8 +241,10 @@ export class OTPEntry implements OTPEntryInterface {
 
     if (!this.secret && !this.encData) {
       this.code = CodeState.Invalid;
+      this.nextCode = "";
     } else if (!this.secret) {
       this.code = CodeState.Encrypted;
+      this.nextCode = "";
     } else {
       try {
         this.code = KeyUtilities.generate(
@@ -282,8 +256,22 @@ export class OTPEntry implements OTPEntryInterface {
           this.algorithm,
           offset
         );
+        if (this.type !== OTPType.hotp && this.type !== OTPType.hhex) {
+          this.nextCode = KeyUtilities.generate(
+            this.type,
+            this.secret,
+            this.counter,
+            this.period,
+            this.digits,
+            this.algorithm,
+            (Number(offset) || 0) + (this.period || 30)
+          );
+        } else {
+          this.nextCode = "";
+        }
       } catch (error) {
         this.code = CodeState.Invalid;
+        this.nextCode = "";
         console.warn("Invalid secret.", error);
       }
     }
