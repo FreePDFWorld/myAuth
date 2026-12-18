@@ -23,7 +23,16 @@
       </div>
 
       <div class="ma-profile-card">
-        <div class="ma-profile-avatar">{{ initials }}</div>
+        <div class="ma-profile-avatar">
+          <img
+            v-if="sync.user && sync.user.avatarUrl && !avatarError"
+            :src="sync.user.avatarUrl"
+            class="ma-avatar-img"
+            alt=""
+            @error="avatarError = true"
+          />
+          <template v-else>{{ initials }}</template>
+        </div>
         <div class="ma-profile-info">
           <div class="ma-profile-name">
             {{ sync.user && sync.user.displayName }}
@@ -483,6 +492,7 @@ export default Vue.extend({
       prefersWebOAuth: false,
       busy: false,
       localError: "",
+      avatarError: false,
       showDisconnectModal: false,
       oneTimeRecoveryKey: "",
       currentVaultPass: "",

@@ -87,7 +87,12 @@ export class SyncService {
     replaceExistingCloudVault?: boolean;
     localEntries?: OTPEntry[];
     tokenOverride?: string;
-    profileOverride?: { sub: string; email: string; name?: string };
+    profileOverride?: {
+      sub: string;
+      email: string;
+      name?: string;
+      picture?: string;
+    };
   }): Promise<{
     account: AccountSessionData;
     outcome: SyncOutcome;
@@ -431,6 +436,7 @@ export class SyncService {
         id: profile.sub || profile.email,
         email: profile.email,
         displayName: profile.name || profile.email.split("@")[0],
+        avatarUrl: profile.picture,
         kdfSalt,
         kdfIterations,
         vaultRevision: driveVault.revision,

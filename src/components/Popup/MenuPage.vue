@@ -12,7 +12,14 @@
       <!-- Account Sync Summary Card -->
       <div class="ma-menu-account-card" v-on:click="showInfo('AccountPage')">
         <div class="ma-menu-account-avatar">
-          <span v-if="sync && sync.isLoggedIn">{{ accountInitials }}</span>
+          <img
+            v-if="sync && sync.isLoggedIn && sync.user && sync.user.avatarUrl && !avatarError"
+            :src="sync.user.avatarUrl"
+            class="ma-avatar-img"
+            alt=""
+            @error="avatarError = true"
+          />
+          <span v-else-if="sync && sync.isLoggedIn">{{ accountInitials }}</span>
           <IconUser v-else />
         </div>
         <div class="ma-menu-account-text">
@@ -114,6 +121,11 @@ import { isSafari } from "../../browser";
 import { UserSettings } from "../../models/settings";
 
 export default Vue.extend({
+  data() {
+    return {
+      avatarError: false,
+    };
+  },
   components: {
     IconArrowLeft,
     IconInfo,

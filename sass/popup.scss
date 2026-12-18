@@ -91,6 +91,7 @@ svg {
 .ma-sync-pill {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 4px;
   height: 22px;
   padding: 0 8px;
@@ -103,6 +104,17 @@ svg {
   font-weight: 500;
   cursor: pointer;
   transition: background-color 140ms ease, border-color 140ms ease;
+
+  &.ma-sync-icon-only {
+    width: 26px;
+    height: 26px;
+    padding: 0;
+
+    svg {
+      width: 14px;
+      height: 14px;
+    }
+  }
 
   svg {
     width: 12px;
@@ -375,6 +387,19 @@ svg {
   font-weight: 700;
   letter-spacing: 0.02em;
   flex-shrink: 0;
+
+  .ma-brand-svg {
+    width: 18px;
+    height: 18px;
+    fill: currentColor;
+  }
+
+  .ma-brand-img {
+    width: 22px;
+    height: 22px;
+    object-fit: contain;
+    display: block;
+  }
 }
 
 .ma-entry-meta {
@@ -725,6 +750,14 @@ svg {
     border-color: var(--accent);
     background: var(--bg-hover);
   }
+}
+
+.ma-avatar-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  object-fit: cover;
+  display: block;
 }
 
 .ma-menu-account-avatar {

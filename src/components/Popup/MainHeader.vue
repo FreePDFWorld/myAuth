@@ -2,20 +2,20 @@
   <header class="header ma-header">
     <div class="ma-brand" v-on:dblclick="popOut()" title="Double-click to open in window">
       <IconBrandMark class="ma-brand-logo" />
-      <span class="ma-brand-name">{{ i18n.extName }}</span>
+      <span class="ma-brand-name">{{ i18n.extShortName || "myAuth" }}</span>
       <button
         type="button"
         id="i-sync"
-        class="ma-sync-pill"
+        class="ma-sync-pill ma-sync-icon-only"
         :class="`status-${sync.syncStatus}`"
         :title="syncTooltip"
+        :aria-label="syncTooltip"
         v-on:click="openAccountSync()"
       >
         <IconSync v-if="sync.syncStatus === 'syncing'" class="ma-spin" />
         <IconCloudCheck v-else-if="sync.syncStatus === 'synced'" />
         <IconLock v-else-if="sync.syncStatus === 'locked'" />
         <IconCloudOff v-else />
-        <span>{{ syncBadgeText }}</span>
       </button>
     </div>
 

@@ -95,6 +95,7 @@ interface SyncUserProfile {
   id: string;
   email: string;
   displayName: string;
+  avatarUrl?: string;
   kdfSalt: string;
   kdfIterations: number;
   vaultRevision: number;

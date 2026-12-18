@@ -14,8 +14,22 @@
     v-on:keydown.enter="copyCode(entry)"
   >
     <div class="ma-entry-top">
-      <div class="ma-entry-avatar" :style="{ backgroundColor: avatarPalette.bg, color: avatarPalette.fg }">
-        {{ monogram }}
+      <div class="ma-entry-avatar" :style="avatarStyle">
+        <img
+          v-if="brandIcon && brandIcon.imageUrl"
+          :src="brandIcon.imageUrl"
+          class="ma-brand-img"
+          alt=""
+        />
+        <svg
+          v-else-if="brandIcon && brandIcon.path"
+          viewBox="0 0 24 24"
+          class="ma-brand-svg"
+          aria-hidden="true"
+        >
+          <path :d="brandIcon.path" />
+        </svg>
+        <template v-else>{{ monogram }}</template>
       </div>
       <div class="ma-entry-meta">
         <div class="issuer ma-entry-issuer" v-if="!style.isEditing">
@@ -144,6 +158,7 @@
 import Vue from "vue";
 import { mapState } from "vuex";
 import * as QRGen from "qrcode-generator";
+import { matchBrandIcon, BrandIconSpec } from "../../models/brandIcons";
 import { OTPEntry, OTPType, CodeState, OTPAlgorithm } from "../../models/otp";
 import { EntryStorage } from "../../models/storage";
 import { recordEntryUsed } from "../../models/syncStorage";
@@ -222,6 +237,22 @@ export default Vue.extend({
         return (parts[0][0] + parts[1][0]).toUpperCase();
       }
       return label.slice(0, 2).toUpperCase();
+    },
+    brandIcon(): BrandIconSpec | null {
+      const e = this.entry as OTPEntry;
+      return matchBrandIcon(e.issuer, e.account);
+    },
+    avatarStyle(): { backgroundColor: string; color: string } {
+      if (this.brandIcon) {
+        return {
+          backgroundColor: this.brandIcon.bg,
+          color: this.brandIcon.fg,
+        };
+      }
+      return {
+        backgroundColor: this.avatarPalette.bg,
+        color: this.avatarPalette.fg,
+      };
     },
     avatarPalette(): { bg: string; fg: string } {
       const str = this.issuerLabel;
