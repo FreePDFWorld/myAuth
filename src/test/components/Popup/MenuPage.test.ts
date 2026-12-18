@@ -1,4 +1,4 @@
-﻿import "mocha";
+import "mocha";
 import * as chai from "chai";
 import { assert } from "chai";
 import * as sinonChai from "sinon-chai";

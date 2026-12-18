@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <aside class="ma-drawer">
     <header class="header ma-header">
       <button type="button" class="icon ma-icon-btn" id="i-close" v-on:click="hideMenu()" title="Back">

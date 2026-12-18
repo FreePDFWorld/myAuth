@@ -1,4 +1,4 @@
-﻿# Chrome Web Store Submission & Listing Guide
+# Chrome Web Store Submission & Listing Guide
 
 Use this ready-to-paste metadata when publishing **myAuth** (`release/myAuth-chrome-v1.0.0.zip`) in the Chrome Web Store Developer Dashboard so all fields align cleanly with Chrome Web Store Developer Program Policies.
 

@@ -1,4 +1,4 @@
-﻿# Privacy Policy for myAuth
+# Privacy Policy for myAuth
 
 **Effective Date:** November 27, 2026  
 **Project Repository:** https://github.com/FreePDFWorld/myAuth-Authenticator

@@ -1,4 +1,4 @@
-﻿{
+{
   "name": "myauth-extension",
   "version": "1.0.0",
   "description": "Two-factor authenticator (2FA) extension with local-first privacy, QR scanning, Android backup import, and encrypted Google Drive sync.",
