@@ -294,10 +294,15 @@ test("Google Drive AppData zero-trust sync lifecycle + Manual sync mode + Folder
   assert.equal(resB.account.authMethod, "webAuthFlow");
   assert.equal(resB.outcome.restoredCount, 1);
   assert.ok(browserB.webFlowUrls.length > 0);
-  assert.ok(
-    browserB.webFlowUrls[0].includes("response_type=token") &&
-      browserB.webFlowUrls[0].includes(DEFAULT_WEB_OAUTH_CLIENT_ID) &&
-      browserB.webFlowUrls[0].includes("edge-ext-id.chromiumapp.org")
+  const webFlowAuthUrl = new URL(browserB.webFlowUrls[0]);
+  assert.equal(webFlowAuthUrl.searchParams.get("response_type"), "token");
+  assert.equal(
+    webFlowAuthUrl.searchParams.get("client_id"),
+    DEFAULT_WEB_OAUTH_CLIENT_ID
+  );
+  assert.equal(
+    webFlowAuthUrl.searchParams.get("redirect_uri"),
+    "https://edge-ext-id.chromiumapp.org/"
   );
   const restoredB = await EntryStorage.get();
   assert.equal(restoredB.length, 1);

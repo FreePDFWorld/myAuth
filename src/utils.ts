@@ -185,24 +185,44 @@ export function okToInjectContentScript(
 
 function isRestrictedBrowserUrl(url?: string): boolean {
   if (!url) return false;
-  return (
-    url.startsWith("chrome://") ||
-    url.startsWith("chrome-extension://") ||
-    url.startsWith("chrome-search://") ||
-    url.startsWith("edge://") ||
-    url.startsWith("extension://") ||
-    url.startsWith("brave://") ||
-    url.startsWith("opera://") ||
-    url.startsWith("vivaldi://") ||
-    url.startsWith("arc://") ||
-    url.startsWith("devtools://") ||
-    url.startsWith("about:") ||
-    url.startsWith("view-source:") ||
-    url.startsWith("https://chrome.google.com/webstore") ||
-    url.startsWith("https://chromewebstore.google.com") ||
-    url.startsWith("https://microsoftedge.microsoft.com/addons") ||
-    url.startsWith("https://addons.opera.com")
-  );
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return true;
+  }
+
+  const restrictedProtocols = new Set([
+    "chrome:",
+    "chrome-extension:",
+    "chrome-search:",
+    "edge:",
+    "extension:",
+    "brave:",
+    "opera:",
+    "vivaldi:",
+    "arc:",
+    "devtools:",
+    "about:",
+    "view-source:",
+  ]);
+  if (restrictedProtocols.has(parsed.protocol)) {
+    return true;
+  }
+
+  if (parsed.protocol === "https:") {
+    const host = parsed.hostname.toLowerCase();
+    return (
+      host === "chromewebstore.google.com" ||
+      host === "addons.opera.com" ||
+      (host === "chrome.google.com" &&
+        parsed.pathname.startsWith("/webstore")) ||
+      (host === "microsoftedge.microsoft.com" &&
+        parsed.pathname.startsWith("/addons"))
+    );
+  }
+
+  return false;
 }
 
 function sendRuntimeMessage(message: unknown): Promise<unknown> {
