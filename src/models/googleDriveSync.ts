@@ -1,4 +1,4 @@
-import { isBraveBrowser, isChrome } from "../browser";
+import { isBraveBrowser, isChromeBrowser } from "../browser";
 import { UserSettings } from "./settings";
 import { ManagedStorage } from "./storage";
 import { GoogleAuthMethod } from "./syncStorage";
@@ -10,7 +10,8 @@ export const DRIVE_VAULT_FILENAME = "myauth-vault-v1.json";
  * Brave, Opera, Vivaldi, and Chromium browsers via chrome.identity.launchWebAuthFlow.
  * Can also be provided via ManagedStorage ("googleWebClientId") or extension settings.
  */
-export const DEFAULT_WEB_OAUTH_CLIENT_ID = "";
+export const DEFAULT_WEB_OAUTH_CLIENT_ID =
+  "1016134871392-sjdm2utmrqejfhpddj49p11rpujcf9ug.apps.googleusercontent.com";
 
 export interface DriveVaultItemRecord {
   id: string;
@@ -27,6 +28,15 @@ export interface DriveVaultFile {
   version: 1;
   kdfSalt: string;
   kdfIterations: number;
+  recoverySalt?: string;
+  wrappedByPassphrase?: {
+    ciphertext: string;
+    iv: string;
+  };
+  wrappedByRecovery?: {
+    ciphertext: string;
+    iv: string;
+  };
   vaultCheck: {
     ciphertext: string;
     iv: string;
@@ -71,8 +81,19 @@ function isUserCancelledAuthError(message: string): boolean {
   );
 }
 
+function isValidGoogleClientId(value: string): boolean {
+  return (
+    Boolean(value) &&
+    !/^https?:\/\//i.test(value) &&
+    /^[a-z0-9._-]+\.apps\.googleusercontent\.com$/i.test(value)
+  );
+}
+function isBadClientIdError(message: string): boolean {
+  return /bad client id|invalid client|oauth2 not granted/i.test(message);
+}
+
 function isUnsupportedGetAuthTokenError(message: string): boolean {
-  return /not supported|unsupported|oauth2 not granted|clientid|not signed in|accounts are not supported|invalid client/i.test(
+  return /not supported|unsupported|oauth2 not granted|clientid|bad client id|not signed in|accounts are not supported|invalid client/i.test(
     message
   );
 }
@@ -109,7 +130,7 @@ export class GoogleDriveSync {
     try {
       await UserSettings.updateItems();
       const saved = UserSettings.items.googleWebClientId;
-      if (typeof saved === "string" && saved.trim()) {
+      if (typeof saved === "string" && isValidGoogleClientId(saved.trim())) {
         return saved.trim();
       }
     } catch {
@@ -164,7 +185,7 @@ export class GoogleDriveSync {
     if (!this.hasManifestOAuth2()) {
       return true;
     }
-    if (!isChrome || (await isBraveBrowser())) {
+    if (!isChromeBrowser() || (await isBraveBrowser())) {
       return true;
     }
     return false;
@@ -221,6 +242,16 @@ export class GoogleDriveSync {
         redirectUri
           ? `Configure a Google Web OAuth Client ID under Web OAuth Settings for this browser (Redirect URI: ${redirectUri}).`
           : "Configure a Google Web OAuth Client ID under Web OAuth Settings to sign in on this Chromium browser."
+      );
+    }
+    if (
+      /^https?:\/\//i.test(clientId) ||
+      !/\.apps\.googleusercontent\.com$/i.test(clientId)
+    ) {
+      throw new GoogleDriveError(
+        400,
+        "INVALID_WEB_OAUTH_CLIENT_ID",
+        "Saved Google Web OAuth Client ID is invalid. Paste a Client ID ending in .apps.googleusercontent.com (not the Redirect URI)."
       );
     }
     if (!redirectUri) {
@@ -321,12 +352,25 @@ export class GoogleDriveSync {
       return await this.getTokenViaChromeIdentity(interactive);
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
+      const hasWebFlow = typeof chrome.identity.launchWebAuthFlow === "function";
       if (
-        typeof chrome.identity.launchWebAuthFlow === "function" &&
+        hasWebFlow &&
         !isUserCancelledAuthError(msg) &&
         isUnsupportedGetAuthTokenError(msg)
       ) {
-        return this.getTokenViaWebAuthFlow(interactive);
+        const webClientId = await this.getWebClientId();
+        if (webClientId || !isBadClientIdError(msg)) {
+          return this.getTokenViaWebAuthFlow(interactive);
+        }
+        const extId = chrome.runtime?.id || "this extension";
+        const redirectUri = this.getRedirectUrl();
+        throw new GoogleDriveError(
+          401,
+          "BAD_OAUTH_CLIENT_ID",
+          redirectUri
+            ? `Manifest OAuth Client ID is not authorized for Extension ID "${extId}". Add this ID to your Chrome Extension OAuth client in Google Cloud Console, or configure a Web OAuth Client ID below (Redirect URI: ${redirectUri}).`
+            : `Manifest OAuth Client ID is not authorized for Extension ID "${extId}". Add this ID in Google Cloud Console or configure a Web OAuth Client ID below.`
+        );
       }
       throw error;
     }
@@ -592,5 +636,32 @@ export class GoogleDriveSync {
     }
     const data = (await response.json()) as { id: string };
     return { fileId: data.id, token: nextToken, tokenExpiresAt };
+  }
+
+  static async deleteVaultFile(
+    token: string,
+    fileId: string,
+    authMethod?: GoogleAuthMethod
+  ): Promise<{ token: string; tokenExpiresAt?: number }> {
+    const {
+      response,
+      token: nextToken,
+      tokenExpiresAt,
+    } = await this.fetchWithAutoRefresh(
+      token,
+      `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}`,
+      {
+        method: "DELETE",
+      },
+      authMethod
+    );
+    if (!response.ok && response.status !== 404) {
+      throw new GoogleDriveError(
+        response.status,
+        "DRIVE_DELETE_FAILED",
+        "Unable to delete old encrypted vault from Google Drive."
+      );
+    }
+    return { token: nextToken, tokenExpiresAt };
   }
 }

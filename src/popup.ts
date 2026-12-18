@@ -75,8 +75,27 @@ async function init() {
   if (chrome.runtime?.onMessage) {
     chrome.runtime.onMessage.addListener((message) => {
       if (message?.action === "vaultUpdated") {
-        void instance.$store.dispatch("sync/refreshState");
-        void instance.$store.dispatch("accounts/updateEntries");
+        void (async () => {
+          await instance.$store.dispatch("sync/refreshState");
+          if (instance.$store.state.sync?.isLocked) {
+            await instance.$store.dispatch("accounts/lockLocalVault");
+            instance.$store.commit("style/showInfo", true);
+            instance.$store.commit(
+              "currentView/changeView",
+              "EnterPasswordPage"
+            );
+          } else {
+            await instance.$store.dispatch("accounts/updateEntries");
+            instance.$store.commit("advisor/updateInsight");
+          }
+        })();
+      } else if (message?.action === "vaultLocked") {
+        void (async () => {
+          await instance.$store.dispatch("sync/refreshState");
+          await instance.$store.dispatch("accounts/lockLocalVault");
+          instance.$store.commit("style/showInfo", true);
+          instance.$store.commit("currentView/changeView", "EnterPasswordPage");
+        })();
       }
     });
   }

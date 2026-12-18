@@ -14,6 +14,7 @@
     "build:chrome": "node scripts/build-extension.js chrome",
     "build:edge": "node scripts/build-extension.js edge",
     "build:chromium": "node scripts/build-extension.js chromium",
+    "build:release": "node scripts/build-extension.js chromium --zip",
     "test:unit": "tsc -p tests/tsconfig.json && node --test tests/dist/tests/google-drive-sync.test.js tests/dist/tests/importers.test.js",
     "lint": "eslint . --ext .js,.ts"
   },

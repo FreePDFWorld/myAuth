@@ -2,6 +2,26 @@
   <div class="ma-account-page">
     <!-- Logged-In View -->
     <div v-if="sync.isLoggedIn" class="ma-stack">
+      <!-- One-Time Recovery Key Card -->
+      <div v-if="oneTimeRecoveryKey" class="ma-card-panel">
+        <div class="ma-panel-title">Save Your Recovery Key</div>
+        <div class="ma-alert ma-alert-warning">
+          This key is shown <strong>only once</strong>. If you ever forget your Vault Passcode, this Recovery Key lets you unlock and reset it without losing your 2FA accounts.
+        </div>
+        <div class="ma-recovery-code">{{ oneTimeRecoveryKey }}</div>
+        <div class="ma-btn-row">
+          <a-button variant="secondary" type="small" @click="copyOneTimeRecoveryKey()">
+            Copy Key
+          </a-button>
+          <a-button variant="secondary" type="small" @click="handleOpenRecoveryKit(oneTimeRecoveryKey)">
+            Recovery Kit
+          </a-button>
+        </div>
+        <a-button variant="primary" type="small" @click="oneTimeRecoveryKey = ''">
+          I've Saved My Recovery Key
+        </a-button>
+      </div>
+
       <div class="ma-profile-card">
         <div class="ma-profile-avatar">{{ initials }}</div>
         <div class="ma-profile-info">
@@ -13,23 +33,6 @@
         <span class="ma-status-chip" :class="`status-${sync.syncStatus}`">
           {{ statusLabel }}
         </span>
-      </div>
-
-      <div class="ma-alert ma-alert-warning" v-if="sync.sessionExpired">
-        <div>Your Google session expired. Reconnect to resume Drive synchronization.</div>
-        <div style="margin-top: 8px">
-          <a-button
-            variant="primary"
-            type="small"
-            :disabled="busy"
-            @click="handleReauthorize()"
-          >
-            {{ busy ? "Reconnecting..." : "Reconnect Google Account" }}
-          </a-button>
-        </div>
-      </div>
-      <div class="ma-alert ma-alert-danger" v-else-if="localError || sync.errorMessage">
-        {{ localError || sync.errorMessage }}
       </div>
 
       <div class="ma-meta-grid">
@@ -85,6 +88,54 @@
         </div>
       </div>
 
+      <details class="ma-details" :open="!sync.hasRecoveryKey">
+        <summary>Passphrase &amp; Recovery Key</summary>
+        <div class="ma-stack-sm" style="margin-top: 10px">
+          <div v-if="!sync.hasRecoveryKey" class="ma-alert ma-alert-warning">
+            This legacy vault does not have a Recovery Key yet. Enter your current passphrase and set a new passphrase below once to generate a 24-character Recovery Key.
+          </div>
+          <div class="ma-helper-text">
+            Remember your passphrase and keep your Recovery Key stored offline. If both are lost, nobody—not Google or myAuth—can recover your encrypted accounts.
+          </div>
+          <a-text-input
+            label="Current Vault Passphrase"
+            type="password"
+            placeholder="Enter current passphrase"
+            v-model="currentVaultPass"
+          />
+          <a-text-input
+            label="New Vault Passphrase"
+            type="password"
+            placeholder="Minimum 8 characters"
+            v-model="newVaultPass"
+          />
+          <a-text-input
+            label="Confirm New Passphrase"
+            type="password"
+            placeholder="Re-enter new passphrase"
+            v-model="confirmNewVaultPass"
+            @enter="handleChangeVaultPassphrase()"
+          />
+          <a-button
+            variant="secondary"
+            type="small"
+            :disabled="busy"
+            @click="handleChangeVaultPassphrase()"
+          >
+            {{ busy ? "Updating..." : "Update Vault Passphrase" }}
+          </a-button>
+          <a-button
+            v-if="sync.hasRecoveryKey"
+            variant="secondary"
+            type="small"
+            :disabled="busy"
+            @click="handleRegenerateRecoveryKey()"
+          >
+            Generate New Recovery Key
+          </a-button>
+        </div>
+      </details>
+
       <details class="ma-details">
         <summary>Zero-Knowledge Encryption Details</summary>
         <div class="ma-helper-text" style="margin-top: 8px">
@@ -125,10 +176,89 @@
         <a-button
           variant="danger"
           :disabled="busy"
-          @click="handleLogout()"
+          @click="openDisconnectModal()"
         >
-          Sign out &amp; remove local secrets
+          Disconnect Google Drive Sync
         </a-button>
+      </div>
+
+      <div class="ma-alert ma-alert-warning" v-if="sync.sessionExpired">
+        <div>Your Google session expired. Reconnect to resume Drive synchronization.</div>
+        <div style="margin-top: 8px">
+          <a-button
+            variant="primary"
+            type="small"
+            :disabled="busy"
+            @click="handleReauthorize()"
+          >
+            {{ busy ? "Reconnecting..." : "Reconnect Google Account" }}
+          </a-button>
+        </div>
+      </div>
+      <div class="ma-alert ma-alert-danger ma-alert-dismissible" v-else-if="localError || sync.errorMessage">
+        <span class="ma-alert-text">{{ localError || sync.errorMessage }}</span>
+        <button
+          v-if="localError"
+          type="button"
+          class="ma-alert-close"
+          aria-label="Dismiss error"
+          @click="localError = ''"
+        >
+          &times;
+        </button>
+      </div>
+
+      <!-- Disconnect Choice Modal -->
+      <div
+        v-if="showDisconnectModal"
+        class="ma-scrim"
+        @click="closeDisconnectModal()"
+      ></div>
+      <div
+        v-if="showDisconnectModal"
+        class="message-box ma-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="disconnectDialogTitle"
+      >
+        <div id="disconnectDialogTitle" class="ma-dialog-title">
+          Disconnect Google Drive?
+        </div>
+        <div class="ma-dialog-body" v-if="localEntriesCount > 0">
+          You have <strong>{{ localEntriesCount }}</strong> synced OTP account(s).
+          Choose whether to keep local copies on this browser or wipe all local secrets.
+          Your encrypted backup in Google Drive will remain intact.
+        </div>
+        <div class="ma-dialog-body" v-else>
+          Sign out of Google Drive sync on this browser? Your encrypted backup in Google Drive will remain intact.
+        </div>
+        <div class="ma-dialog-actions-stack">
+          <a-button
+            v-if="localEntriesCount > 0"
+            variant="primary"
+            type="small"
+            :disabled="busy"
+            @click="confirmDisconnect(true)"
+          >
+            Keep Local Copies ({{ localEntriesCount }})
+          </a-button>
+          <a-button
+            variant="danger"
+            type="small"
+            :disabled="busy"
+            @click="confirmDisconnect(false)"
+          >
+            {{ localEntriesCount > 0 ? "Wipe All Local Secrets" : "Disconnect" }}
+          </a-button>
+          <a-button
+            variant="secondary"
+            type="small"
+            :disabled="busy"
+            @click="closeDisconnectModal()"
+          >
+            Cancel
+          </a-button>
+        </div>
       </div>
     </div>
 
@@ -141,10 +271,6 @@
         <span v-else>
           Zero-trust cloud sync stored inside your own hidden <strong>Google Drive AppData</strong> folder across Chrome, Edge, Brave, and Chromium browsers.
         </span>
-      </div>
-
-      <div class="ma-alert ma-alert-danger" v-if="localError">
-        {{ localError }}
       </div>
 
       <div v-if="currentlyEncryptedLocal" class="ma-alert ma-alert-warning">
@@ -160,7 +286,10 @@
           @enter="submitGoogleDrive()"
         />
         <div class="ma-helper-text">
-          Use a strong passphrase you remember. Entering it on any browser decrypts and restores your Google Drive OTP vault.
+          Use a strong passphrase you remember.
+        </div>
+        <div class="ma-alert ma-alert-warning">
+          <strong>Important:</strong> After setup, save the Recovery Key shown once. If you forget your passphrase and lose your Recovery Key, nobody—neither Google nor myAuth—can recover your encrypted vault.
         </div>
         <a-button
           variant="primary"
@@ -170,26 +299,140 @@
           {{ busy ? "Connecting Google Drive..." : "Sign in with Google & Sync" }}
         </a-button>
 
+        <div class="ma-link-row">
+          <button
+            type="button"
+            class="ma-text-link"
+            @click="showCloudRecovery = !showCloudRecovery"
+          >
+            {{ showCloudRecovery ? "Hide cloud vault recovery" : "Forgot existing cloud vault passcode?" }}
+          </button>
+        </div>
+
+        <div v-if="showCloudRecovery" class="ma-card-panel">
+          <div class="ma-panel-title">Recover or Replace Cloud Vault</div>
+          <div class="ma-helper-text">
+            If you already have a Google Drive vault and forgot its passphrase, unlock it with your saved <strong>Recovery Key</strong> to set a new passcode, or delete the unreachable cloud vault to start fresh.
+          </div>
+          <a-text-input
+            label="Saved Recovery Key"
+            placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"
+            v-model="cloudRecoveryKey"
+          />
+          <a-text-input
+            label="New Vault Passphrase"
+            type="password"
+            placeholder="Minimum 8 characters"
+            v-model="cloudRecoveryNewPass"
+          />
+          <a-text-input
+            label="Confirm New Passphrase"
+            type="password"
+            placeholder="Re-enter new passphrase"
+            v-model="cloudRecoveryConfirmPass"
+            @enter="submitCloudRecovery()"
+          />
+          <a-button
+            variant="primary"
+            type="small"
+            :disabled="busy || currentlyEncryptedLocal"
+            @click="submitCloudRecovery()"
+          >
+            {{ busy ? "Recovering..." : "Recover & Set New Passphrase" }}
+          </a-button>
+          <a-button
+            variant="danger"
+            type="small"
+            :disabled="busy || currentlyEncryptedLocal"
+            @click="openReplaceCloudModal()"
+          >
+            Delete Old Cloud Vault &amp; Start Fresh
+          </a-button>
+        </div>
+
+        <!-- Confirm Delete & Replace Unreachable Cloud Vault Modal -->
+        <div
+          v-if="showReplaceCloudModal"
+          class="ma-scrim"
+          @click="showReplaceCloudModal = false"
+        ></div>
+        <div
+          v-if="showReplaceCloudModal"
+          class="message-box ma-dialog"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div class="ma-dialog-title">Delete Old Google Drive Vault?</div>
+          <div class="ma-dialog-body">
+            This permanently deletes your unreachable encrypted vault in Google Drive and creates a brand-new vault with your new passphrase. Any accounts stored only in that old cloud vault cannot be recovered.
+          </div>
+          <div class="ma-stack-sm" style="margin-bottom: 12px">
+            <a-text-input
+              label="New Vault Passphrase"
+              type="password"
+              placeholder="Minimum 8 characters"
+              v-model="replaceCloudPass"
+            />
+            <label class="ma-check-inline">
+              <input type="checkbox" v-model="replaceCloudConfirmed" />
+              <span>I understand the old Google Drive vault will be permanently deleted.</span>
+            </label>
+          </div>
+          <div class="ma-dialog-actions-stack">
+            <a-button
+              variant="danger"
+              type="small"
+              :disabled="busy || !replaceCloudConfirmed || replaceCloudPass.length < 8"
+              @click="confirmReplaceCloudVault()"
+            >
+              {{ busy ? "Replacing..." : "Delete Old Vault & Start Fresh" }}
+            </a-button>
+            <a-button
+              variant="secondary"
+              type="small"
+              :disabled="busy"
+              @click="showReplaceCloudModal = false"
+            >
+              Cancel
+            </a-button>
+          </div>
+        </div>
+
+        <div class="ma-alert ma-alert-danger ma-alert-dismissible" v-if="localError">
+          <span class="ma-alert-text">{{ localError }}</span>
+          <button
+            type="button"
+            class="ma-alert-close"
+            aria-label="Dismiss error"
+            @click="localError = ''"
+          >
+            &times;
+          </button>
+        </div>
+
         <details
           class="ma-details"
           v-if="showWebOAuthSetup"
           :open="expandWebOAuth"
         >
-          <summary>Edge &amp; Chromium Web OAuth Setup</summary>
+          <summary>Web OAuth Setup (Edge, Brave &amp; Unpacked Chrome)</summary>
           <div class="ma-stack-sm" style="margin-top: 8px">
             <div class="ma-helper-text">
-              Microsoft Edge, Brave, Opera, and Chromium sideloads authenticate via OAuth Web Auth Flow using a Google <strong>Web application</strong> Client ID.
+              Microsoft Edge, Brave, Opera, and unpacked Chromium builds can authenticate via OAuth Web Auth Flow using a Google <strong>Web application</strong> Client ID.
             </div>
-            <div class="ma-helper-text" v-if="sync.redirectUri">
-              Redirect URI: <code>{{ sync.redirectUri }}</code>
-              <a-button
-                variant="secondary"
-                type="small"
-                style="margin-top: 4px"
-                @click="copyRedirectUri()"
-              >
-                Copy Redirect URI
-              </a-button>
+            <div class="ma-helper-text ma-redirect-box" v-if="sync.redirectUri">
+              <div>Redirect URI (add in Google Cloud Console):</div>
+              <code>{{ sync.redirectUri }}</code>
+              <div>
+                <a-button
+                  variant="secondary"
+                  type="small"
+                  style="margin-top: 6px"
+                  @click="copyRedirectUri()"
+                >
+                  Copy Redirect URI
+                </a-button>
+              </div>
             </div>
             <div v-if="sync.managedWebOAuthClientId" class="ma-helper-text">
               Managed by organization policy:
@@ -197,8 +440,12 @@
             </div>
             <template v-else>
               <a-text-input
-                label="Google Web OAuth Client ID"
-                placeholder="xxxxx.apps.googleusercontent.com"
+                label="Custom Google Web OAuth Client ID (Optional)"
+                :placeholder="
+                  hasDefaultWebClientId
+                    ? 'Using built-in myAuth client (override optional)'
+                    : 'xxxxx.apps.googleusercontent.com'
+                "
                 v-model="webClientIdInput"
               />
               <a-button
@@ -207,7 +454,7 @@
                 :disabled="busy"
                 @click="saveWebClientId()"
               >
-                Save OAuth Client ID
+                {{ webClientIdInput.trim() ? "Save Custom Client ID" : "Reset to Built-in Client" }}
               </a-button>
             </template>
           </div>
@@ -218,33 +465,66 @@
 </template>
 <script lang="ts">
 import Vue from "vue";
-import { GoogleDriveSync } from "../../models/googleDriveSync";
+import {
+  DEFAULT_WEB_OAUTH_CLIENT_ID,
+  GoogleDriveSync,
+} from "../../models/googleDriveSync";
 
 export default Vue.extend({
   data() {
     const syncState = this.$store.state.sync as SyncState | undefined;
+    const savedId = syncState?.webOAuthClientId || "";
+    const isCustomSaved =
+      Boolean(savedId) && savedId !== DEFAULT_WEB_OAUTH_CLIENT_ID.trim();
     return {
       drivePassphrase: "",
-      webClientIdInput: syncState?.webOAuthClientId || "",
+      webClientIdInput: isCustomSaved ? savedId : "",
       needsWebOAuthConfig: false,
       prefersWebOAuth: false,
       busy: false,
       localError: "",
+      showDisconnectModal: false,
+      oneTimeRecoveryKey: "",
+      currentVaultPass: "",
+      newVaultPass: "",
+      confirmNewVaultPass: "",
+      showCloudRecovery: false,
+      cloudRecoveryKey: "",
+      cloudRecoveryNewPass: "",
+      cloudRecoveryConfirmPass: "",
+      showReplaceCloudModal: false,
+      replaceCloudPass: "",
+      replaceCloudConfirmed: false,
     };
   },
   async created() {
     this.prefersWebOAuth = await GoogleDriveSync.shouldUseWebAuthFlow();
+    document.addEventListener("keyup", this.onEscapeKey, true);
+  },
+  beforeDestroy() {
+    document.removeEventListener("keyup", this.onEscapeKey, true);
   },
   computed: {
     sync(): SyncState {
       return this.$store.state.sync;
     },
-    showWebOAuthSetup(): boolean {
+    hasDefaultWebClientId(): boolean {
+      return Boolean(DEFAULT_WEB_OAUTH_CLIENT_ID.trim());
+    },
+    hasCustomWebClientId(): boolean {
+      const current = this.sync?.webOAuthClientId || "";
       return (
-        this.prefersWebOAuth ||
-        this.needsWebOAuthConfig ||
-        Boolean(this.sync?.webOAuthClientId)
+        Boolean(current) && current !== DEFAULT_WEB_OAUTH_CLIENT_ID.trim()
       );
+    },
+    showWebOAuthSetup(): boolean {
+      if (this.needsWebOAuthConfig || this.hasCustomWebClientId) {
+        return true;
+      }
+      if (!this.hasDefaultWebClientId && this.prefersWebOAuth) {
+        return true;
+      }
+      return false;
     },
     expandWebOAuth(): boolean {
       return this.needsWebOAuthConfig;
@@ -313,15 +593,23 @@ export default Vue.extend({
     },
     async saveWebClientId() {
       this.localError = "";
-      await this.$store.dispatch(
-        "sync/setWebOAuthClientId",
-        this.webClientIdInput.trim()
-      );
+      const trimmed = this.webClientIdInput.trim();
+      if (
+        trimmed &&
+        (/^https?:\/\//i.test(trimmed) ||
+          !/^[a-z0-9._-]+\.apps\.googleusercontent\.com$/i.test(trimmed))
+      ) {
+        this.localError =
+          "Enter a valid Google Web OAuth Client ID ending in .apps.googleusercontent.com (not the Redirect URI).";
+        return;
+      }
+      await this.$store.dispatch("sync/setWebOAuthClientId", trimmed);
+      await this.$store.dispatch("sync/refreshState");
       this.$store.dispatch(
         "notification/ephermalMessage",
-        this.webClientIdInput.trim()
-          ? "Web OAuth Client ID saved"
-          : "Web OAuth Client ID cleared"
+        trimmed
+          ? "Custom Web OAuth Client ID saved"
+          : "Using built-in Web OAuth Client ID"
       );
     },
     async handleSyncModeChange(mode: "auto" | "manual") {
@@ -331,8 +619,10 @@ export default Vue.extend({
         mode === "auto" ? "Auto-sync enabled" : "Manual sync enabled"
       );
     },
-    async handleOpenRecoveryKit() {
-      await this.$store.dispatch("sync/openRecoveryKit");
+    async handleOpenRecoveryKit(recoveryKey?: string) {
+      await this.$store.dispatch("sync/openRecoveryKit", {
+        recoveryKey: recoveryKey || this.oneTimeRecoveryKey || undefined,
+      });
     },
     async submitGoogleDrive() {
       this.localError = "";
@@ -352,6 +642,9 @@ export default Vue.extend({
         );
         this.drivePassphrase = "";
         this.needsWebOAuthConfig = false;
+        if (outcome?.recoveryKey) {
+          this.oneTimeRecoveryKey = outcome.recoveryKey;
+        }
         const msg =
           outcome?.pushedCount > 0 || outcome?.restoredCount > 0
             ? `Google Drive synced (${outcome.restoredCount} restored, ${outcome.pushedCount} uploaded)`
@@ -363,7 +656,14 @@ export default Vue.extend({
             ? error.message
             : "Google Drive sign-in failed.";
         this.localError = msg;
-        if (/Web OAuth Client ID|LaunchWebAuthFlow|Web Auth Flow/i.test(msg)) {
+        if (/Incorrect Vault Passphrase/i.test(msg)) {
+          this.showCloudRecovery = true;
+        }
+        if (
+          /Web OAuth Client ID|LaunchWebAuthFlow|Web Auth Flow|Extension ID|bad client id|redirect_uri_mismatch|invalid_client|unauthorized_client/i.test(
+            msg
+          )
+        ) {
           this.needsWebOAuthConfig = true;
         }
       } finally {
@@ -417,36 +717,238 @@ export default Vue.extend({
         this.busy = false;
       }
     },
-    async handleLogout() {
+    onEscapeKey(e: KeyboardEvent) {
+      if (
+        e.key === "Escape" &&
+        (this.showDisconnectModal || this.showReplaceCloudModal)
+      ) {
+        e.stopImmediatePropagation();
+        if (!this.busy) {
+          this.showDisconnectModal = false;
+          this.showReplaceCloudModal = false;
+        }
+      }
+    },
+    async copyOneTimeRecoveryKey() {
+      if (!this.oneTimeRecoveryKey) return;
+      try {
+        await navigator.clipboard.writeText(this.oneTimeRecoveryKey);
+        this.$store.dispatch(
+          "notification/ephermalMessage",
+          "Recovery Key copied"
+        );
+      } catch {
+        this.localError = `Copy this Recovery Key: ${this.oneTimeRecoveryKey}`;
+      }
+    },
+    async handleChangeVaultPassphrase() {
       this.localError = "";
-      const confirmed = await this.$store.dispatch(
-        "notification/confirm",
-        "Sign out of myAuth and remove all OTP secrets from this browser?"
-      );
-      if (!confirmed) {
+      if (!this.currentVaultPass) {
+        this.localError = "Enter your current Vault Passphrase.";
+        return;
+      }
+      if (!this.newVaultPass || this.newVaultPass.length < 8) {
+        this.localError =
+          "New Vault Passphrase must be at least 8 characters.";
+        return;
+      }
+      if (this.newVaultPass !== this.confirmNewVaultPass) {
+        this.localError = "New passphrases do not match.";
         return;
       }
 
       this.busy = true;
       try {
-        const res = await this.$store.dispatch("sync/logout", {
-          forceWipe: false,
+        const res = await this.$store.dispatch("sync/changeVaultPassphrase", {
+          currentPassphrase: this.currentVaultPass,
+          newPassphrase: this.newVaultPass,
         });
-        if (!res.wiped && res.hasUnsynced) {
+        this.currentVaultPass = "";
+        this.newVaultPass = "";
+        this.confirmNewVaultPass = "";
+        if (res?.recoveryKey) {
+          this.oneTimeRecoveryKey = res.recoveryKey;
+        }
+        this.$store.dispatch(
+          "notification/ephermalMessage",
+          res?.synced
+            ? "Vault passphrase updated & synced"
+            : "Vault passphrase updated locally (sync when online)"
+        );
+      } catch (error) {
+        this.localError =
+          error instanceof Error
+            ? error.message
+            : "Failed to update Vault Passphrase.";
+      } finally {
+        this.busy = false;
+      }
+    },
+    async handleRegenerateRecoveryKey() {
+      this.localError = "";
+      const confirmed = await this.$store.dispatch(
+        "notification/confirm",
+        "Generate a new Recovery Key? Your previous Recovery Key will stop working immediately."
+      );
+      if (!confirmed) return;
+
+      this.busy = true;
+      try {
+        const res = await this.$store.dispatch("sync/regenerateRecoveryKey");
+        this.oneTimeRecoveryKey = res.recoveryKey;
+        this.$store.dispatch(
+          "notification/ephermalMessage",
+          res.synced
+            ? "New Recovery Key generated & synced"
+            : "New Recovery Key generated locally"
+        );
+      } catch (error) {
+        this.localError =
+          error instanceof Error
+            ? error.message
+            : "Unable to generate new Recovery Key.";
+      } finally {
+        this.busy = false;
+      }
+    },
+    async submitCloudRecovery() {
+      this.localError = "";
+      if (!this.cloudRecoveryKey.trim()) {
+        this.localError = "Enter your saved Recovery Key.";
+        return;
+      }
+      if (!this.cloudRecoveryNewPass || this.cloudRecoveryNewPass.length < 8) {
+        this.localError =
+          "New Vault Passphrase must be at least 8 characters.";
+        return;
+      }
+      if (this.cloudRecoveryNewPass !== this.cloudRecoveryConfirmPass) {
+        this.localError = "New passphrases do not match.";
+        return;
+      }
+
+      this.busy = true;
+      try {
+        const outcome = await this.$store.dispatch(
+          "sync/loginWithGoogleDrive",
+          {
+            vaultPassphrase: this.cloudRecoveryNewPass,
+            recoveryKey: this.cloudRecoveryKey.trim(),
+          }
+        );
+        this.cloudRecoveryKey = "";
+        this.cloudRecoveryNewPass = "";
+        this.cloudRecoveryConfirmPass = "";
+        this.showCloudRecovery = false;
+        this.$store.dispatch(
+          "notification/ephermalMessage",
+          outcome?.restoredCount > 0
+            ? `Vault recovered (${outcome.restoredCount} restored) & passphrase updated`
+            : "Vault recovered & passphrase updated"
+        );
+      } catch (error) {
+        this.localError =
+          error instanceof Error
+            ? error.message
+            : "Unable to recover Google Drive vault.";
+      } finally {
+        this.busy = false;
+      }
+    },
+    openReplaceCloudModal() {
+      this.localError = "";
+      this.replaceCloudPass = this.drivePassphrase.length >= 8 ? this.drivePassphrase : "";
+      this.replaceCloudConfirmed = false;
+      this.showReplaceCloudModal = true;
+    },
+    async confirmReplaceCloudVault() {
+      if (!this.replaceCloudConfirmed || this.replaceCloudPass.length < 8) {
+        return;
+      }
+      this.localError = "";
+      this.showReplaceCloudModal = false;
+      this.busy = true;
+      try {
+        const outcome = await this.$store.dispatch(
+          "sync/loginWithGoogleDrive",
+          {
+            vaultPassphrase: this.replaceCloudPass,
+            replaceExistingCloudVault: true,
+          }
+        );
+        this.replaceCloudPass = "";
+        this.replaceCloudConfirmed = false;
+        this.drivePassphrase = "";
+        this.showCloudRecovery = false;
+        if (outcome?.recoveryKey) {
+          this.oneTimeRecoveryKey = outcome.recoveryKey;
+        }
+        this.$store.dispatch(
+          "notification/ephermalMessage",
+          "New Google Drive vault created"
+        );
+      } catch (error) {
+        this.localError =
+          error instanceof Error
+            ? error.message
+            : "Unable to replace Google Drive vault.";
+      } finally {
+        this.busy = false;
+      }
+    },
+    openDisconnectModal() {
+      this.localError = "";
+      if (this.sync?.isLocked) {
+        this.localError =
+          "Unlock your vault before disconnecting Google Drive sync.";
+        return;
+      }
+      this.showDisconnectModal = true;
+    },
+    closeDisconnectModal() {
+      if (this.busy) return;
+      this.showDisconnectModal = false;
+    },
+    async confirmDisconnect(keepLocalCopies: boolean) {
+      this.localError = "";
+      this.showDisconnectModal = false;
+      this.busy = true;
+      try {
+        let res = await this.$store.dispatch("sync/logout", {
+          keepLocalCopies,
+        });
+
+        if (!res.disconnected && res.hasUnsynced) {
+          const promptMsg = keepLocalCopies
+            ? "Unable to upload pending changes to Google Drive. Disconnect anyway? Your latest accounts will stay saved locally on this browser."
+            : "Unable to reach Google Drive for pending changes. Force disconnect and wipe all local OTP secrets? Unsynced changes will be lost.";
           const forceConfirm = await this.$store.dispatch(
             "notification/confirm",
-            "Unable to reach Google Drive for pending changes. Force sign out and wipe all local OTP secrets?"
+            promptMsg
           );
           if (!forceConfirm) {
             return;
           }
-          await this.$store.dispatch("sync/logout", { forceWipe: true });
+          res = await this.$store.dispatch("sync/logout", {
+            keepLocalCopies,
+            forceWipe: !keepLocalCopies,
+            forceDisconnect: keepLocalCopies,
+          });
         }
+
+        if (!res.disconnected) {
+          this.localError =
+            res.error || "Unable to disconnect Google Drive sync.";
+          return;
+        }
+
         this.$store.commit("style/hideInfo");
         this.$store.commit("style/hideMenu");
         this.$store.dispatch(
           "notification/ephermalMessage",
-          "Signed out · Local secrets cleared"
+          res.wiped
+            ? "Disconnected · Local secrets cleared"
+            : `Disconnected · Kept ${res.keptLocalCount} local account(s)`
         );
       } finally {
         this.busy = false;

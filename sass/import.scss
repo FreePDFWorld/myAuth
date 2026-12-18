@@ -227,6 +227,8 @@ body {
   font-size: 13px;
   line-height: 1.45;
   border: 1px solid transparent;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 
   &.is-error {
     background: var(--danger-soft, #fce8e6);
@@ -367,4 +369,6 @@ body {
   font-size: 13px;
   line-height: 1.5;
   color: var(--text-secondary);
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }

@@ -279,6 +279,7 @@ export default Vue.extend({
     },
     async saveEntryEdit(entry: OTPEntry) {
       await entry.update();
+      await this.$store.dispatch("accounts/refreshExports");
       void this.$store.dispatch("sync/autoSyncIfEnabled");
     },
     async removeEntry(entry: OTPEntry) {
@@ -296,6 +297,7 @@ export default Vue.extend({
     async pin(entry: OTPEntry) {
       this.$store.commit("accounts/pinEntry", entry);
       await EntryStorage.set(this.$store.state.accounts.entries);
+      await this.$store.dispatch("accounts/refreshExports");
       void this.$store.dispatch("sync/autoSyncIfEnabled");
       const codesEl = document.getElementById("codes") as HTMLDivElement;
       if (codesEl) {
@@ -341,48 +343,76 @@ export default Vue.extend({
       this.performCopy(entry.code, entry);
     },
     performCopy(codeToCopy: string, entry: OTPEntry) {
-      chrome.permissions.request(
-        { permissions: ["clipboardWrite"] },
-        async (granted) => {
-          if (granted) {
-            const codeClipboard = document.getElementById(
-              "codeClipboard"
-            ) as HTMLInputElement;
-            if (!codeClipboard) {
-              return;
-            }
-
-            if (this.$store.state.menu.useAutofill) {
-              await insertContentScript();
-              const tab = await getCurrentTab();
-              if (tab && tab.id) {
-                chrome.tabs.sendMessage(tab.id, {
-                  action: "pastecode",
-                  code: codeToCopy,
-                });
+      const executeCopyAndFeedback = async () => {
+        if (this.$store.state.menu.useAutofill) {
+          await insertContentScript();
+          const tab = await getCurrentTab();
+          if (tab && tab.id) {
+            chrome.tabs.sendMessage(
+              tab.id,
+              {
+                action: "pastecode",
+                code: codeToCopy,
+              },
+              () => {
+                void chrome.runtime.lastError;
               }
-            }
+            );
+          }
+        }
 
-            const lastActiveElement = document.activeElement as HTMLElement;
+        let copied = false;
+        if (navigator.clipboard?.writeText) {
+          try {
+            await navigator.clipboard.writeText(codeToCopy);
+            copied = true;
+          } catch {
+            copied = false;
+          }
+        }
+
+        if (!copied) {
+          const codeClipboard = document.getElementById(
+            "codeClipboard"
+          ) as HTMLInputElement | null;
+          if (codeClipboard) {
+            const lastActiveElement = document.activeElement as HTMLElement | null;
             codeClipboard.value = codeToCopy;
             codeClipboard.focus();
             codeClipboard.select();
-            document.execCommand("Copy");
+            copied = document.execCommand("Copy");
+            codeClipboard.value = "";
             lastActiveElement?.focus();
-
-            await recordEntryUsed(entry.hash);
-            this.$emit("used", entry.hash);
-
-            this.justCopied = true;
-            setTimeout(() => {
-              this.justCopied = false;
-            }, 1200);
-
-            this.$store.dispatch(
-              "notification/ephermalMessage",
-              this.i18n.copied
-            );
           }
+        }
+
+        if (!copied) {
+          this.$store.dispatch(
+            "notification/ephermalMessage",
+            "Unable to copy code to clipboard"
+          );
+          return;
+        }
+
+        await recordEntryUsed(entry.hash);
+        this.$emit("used", entry.hash);
+
+        this.justCopied = true;
+        setTimeout(() => {
+          this.justCopied = false;
+        }, 1200);
+
+        this.$store.dispatch(
+          "notification/ephermalMessage",
+          this.i18n.copied
+        );
+      };
+
+      chrome.permissions.request(
+        { permissions: ["clipboardWrite"] },
+        () => {
+          void chrome.runtime.lastError;
+          void executeCopyAndFeedback();
         }
       );
     },

@@ -16,7 +16,7 @@ myAuth is an open-source, local-first two-factor authentication (2FA) browser ex
   - `https://www.googleapis.com/auth/drive.appdata` — access strictly limited to myAuth's hidden application data folder (`myauth-vault-v1.json`) in your personal Google Drive; myAuth cannot read or list your other Drive files.
   - `https://www.googleapis.com/auth/userinfo.email` and `userinfo.profile` — used solely to display your connected Google account inside the extension UI.
 - **Zero-Knowledge Encryption**: Before uploading to `drive.appdata`, every OTP secret and metadata payload is encrypted client-side on your device using **AES-256-GCM** with a key derived from your **Vault Encryption Passphrase** via **PBKDF2-SHA256 (310,000 iterations)** and **HKDF-SHA256**. Neither Google nor myAuth can decrypt your vault without your passphrase.
-- **Sign-Out Wipe**: Clicking **Sign out & remove local secrets** revokes the active Google OAuth token and deletes local OTP entries, vault keys, sync metadata, and usage stats from your browser.
+- **Disconnect & Local Choice**: Clicking **Disconnect Google Drive Sync** revokes the active Google OAuth token and lets you choose whether to keep local copies of your OTP accounts on your browser or wipe all local secrets, vault keys, sync metadata, and usage stats.
 
 ## 3. Google API Services User Data Policy (Limited Use Disclosure)
 myAuth's use and transfer to any other app of information received from Google APIs strictly adheres to the [Google API Services User Data Policy](https://developers.google.com/terms/api-data-user-data-policy), including the **Limited Use** requirements:

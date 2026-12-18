@@ -7,7 +7,21 @@ import { getSiteName, getMatchedEntriesHash } from "../utils";
 import { isChromium } from "../browser";
 import { UserSettings } from "../models/settings";
 import { SyncService } from "../models/sync";
-import { getAccountSession, getActiveVaultKey } from "../models/syncStorage";
+import {
+  clearLocalRecoveryData,
+  getAccountSession,
+  getActiveVaultKey,
+  getLocalRecoveryData,
+  saveLocalRecoveryData,
+} from "../models/syncStorage";
+import {
+  DEFAULT_KDF_ITERATIONS,
+  decryptVaultPayload,
+  deriveRecoveryWrapKey,
+  encryptVaultPayload,
+  generateRecoveryKey,
+  generateSaltBase64,
+} from "../models/vaultCrypto";
 
 const LegacyEncryption = "LegacyEncryption";
 
@@ -29,6 +43,7 @@ export class Accounts implements Module {
     const vaultKey = account ? await getActiveVaultKey() : null;
     const isAccountLocked = Boolean(account && (account.locked || !vaultKey));
     const hasLocalKey = await EntryStorage.hasEncryptionKey();
+    const hasLocalRecoveryKey = Boolean(await getLocalRecoveryData());
     const shouldShowPassphrase = isAccountLocked || hasLocalKey;
     const entries = shouldShowPassphrase ? [] : await this.getEntries();
 
@@ -52,6 +67,7 @@ export class Accounts implements Module {
         exportEncData: await EntryStorage.getExport(entries, true),
         keys: await BrowserStorage.getKeys(),
         wrongPassword: false,
+        hasLocalRecoveryKey,
         initComplete: false,
       },
       getters: {
@@ -173,6 +189,9 @@ export class Accounts implements Module {
         wrongPassword(state: AccountsState, flag = true) {
           state.wrongPassword = flag;
         },
+        setHasLocalRecoveryKey(state: AccountsState, flag: boolean) {
+          state.hasLocalRecoveryKey = flag;
+        },
         setPassphraseState(
           state: AccountsState,
           payload: {
@@ -201,6 +220,117 @@ export class Accounts implements Module {
           state.commit("updateExport", {});
           state.commit("updateEncExport", { entries: {}, keys: [] });
           state.commit("initComplete");
+        },
+        lockLocalVault: async (state: ActionContext<AccountsState, object>) => {
+          state.state.encryption.clear();
+          state.commit("setPassphraseState", {
+            shouldShowPassphrase: true,
+            defaultEncryption: "",
+          });
+          state.commit("wrongPassword", false);
+          state.commit("setHasLocalRecoveryKey", Boolean(await getLocalRecoveryData()));
+          state.commit("loadCodes", []);
+          state.commit("updateExport", {});
+          state.commit("updateEncExport", { entries: {}, keys: [] });
+        },
+        recoverWithRecoveryKey: async (
+          state: ActionContext<AccountsState, object>,
+          payload: { recoveryKey: string; newPassword: string }
+        ): Promise<{
+          ok: boolean;
+          error?: string;
+          syncedToDrive?: boolean;
+          newRecoveryKey?: string;
+        }> => {
+          const account = await getAccountSession();
+          if (account && (account.locked || !(await getActiveVaultKey()))) {
+            const res = await SyncService.unlockAndResetWithRecoveryKey({
+              recoveryKey: payload.recoveryKey,
+              newPassphrase: payload.newPassword,
+            });
+            if (!res.unlocked) {
+              return { ok: false, error: res.error };
+            }
+            state.commit("setPassphraseState", {
+              shouldShowPassphrase: false,
+            });
+            state.commit("wrongPassword", false);
+            await state.dispatch("updateEntries");
+            await state.dispatch("sync/refreshState", null, { root: true });
+            state.commit("style/hideInfo", true, { root: true });
+            return { ok: true, syncedToDrive: res.syncedToDrive };
+          }
+
+          // Local-only Argon2 vault recovery
+          const rec = await getLocalRecoveryData();
+          if (!rec) {
+            return {
+              ok: false,
+              error: "No Recovery Key is configured for this local vault.",
+            };
+          }
+          if (!payload.newPassword) {
+            return { ok: false, error: "Enter a new password." };
+          }
+
+          let unwrapped: { keyId: string; saltedHash: string };
+          try {
+            const recKey = await deriveRecoveryWrapKey(
+              payload.recoveryKey,
+              rec.salt,
+              rec.iterations
+            );
+            unwrapped = await decryptVaultPayload<{
+              keyId: string;
+              saltedHash: string;
+            }>(recKey, rec.wrapped.ciphertext, rec.wrapped.iv);
+          } catch {
+            return { ok: false, error: "Recovery Key is invalid." };
+          }
+
+          if (!unwrapped?.keyId || !unwrapped?.saltedHash) {
+            return { ok: false, error: "Recovery Key payload is invalid." };
+          }
+
+          state.state.encryption.set(
+            unwrapped.keyId,
+            new Encryption(unwrapped.saltedHash, unwrapped.keyId)
+          );
+          state.state.defaultEncryption = unwrapped.keyId;
+          await state.dispatch("updateEntries");
+
+          const newRecoveryKey = (await state.dispatch(
+            "changePassphrase",
+            payload.newPassword
+          )) as string;
+
+          state.commit("setPassphraseState", { shouldShowPassphrase: false });
+          state.commit("wrongPassword", false);
+          return { ok: true, newRecoveryKey };
+        },
+        resetEntireVault: async (
+          state: ActionContext<AccountsState, object>
+        ) => {
+          await SyncService.wipeAllLocalSecrets();
+          await clearLocalRecoveryData();
+          if (chrome.storage.session) {
+            await chrome.storage.session.clear();
+          }
+          state.commit("setHasLocalRecoveryKey", false);
+          await state.dispatch("resetLocalVault");
+          await state.dispatch("sync/refreshState", null, { root: true });
+          state.commit("advisor/updateInsight", null, { root: true });
+          state.commit("style/hideInfo", true, { root: true });
+        },
+        refreshExports: async (state: ActionContext<AccountsState, object>) => {
+          state.commit(
+            "updateExport",
+            await EntryStorage.getExport(state.state.entries)
+          );
+          state.commit("updateEncExport", {
+            entries: await EntryStorage.getExport(state.state.entries, true),
+            keys: await BrowserStorage.getKeys(),
+          });
         },
         deleteCode: async (
           state: ActionContext<AccountsState, object>,
@@ -508,6 +638,28 @@ export class Accounts implements Module {
               value: saltedHash,
               keyId: key.id,
             });
+
+            const localRecoveryKey = generateRecoveryKey();
+            const recSalt = generateSaltBase64(16);
+            const recKey = await deriveRecoveryWrapKey(
+              localRecoveryKey,
+              recSalt,
+              DEFAULT_KDF_ITERATIONS
+            );
+            const wrapped = await encryptVaultPayload(recKey, {
+              keyId: key.id,
+              saltedHash,
+            });
+            await saveLocalRecoveryData({
+              keyId: key.id,
+              salt: recSalt,
+              iterations: DEFAULT_KDF_ITERATIONS,
+              wrapped,
+            });
+            state.commit("setHasLocalRecoveryKey", true);
+            UserSettings.items.encodedPhrase = undefined;
+            await UserSettings.removeItem("encodedPhrase");
+            return localRecoveryKey;
           } else {
             for (const entry of state.state.entries) {
               await entry.changeEncryption(new Encryption("", ""));
@@ -525,6 +677,9 @@ export class Accounts implements Module {
 
             await state.dispatch("updateEntries");
 
+            await clearLocalRecoveryData();
+            state.commit("setHasLocalRecoveryKey", false);
+
             chrome.runtime.sendMessage({
               action: "lock",
             });
@@ -532,6 +687,7 @@ export class Accounts implements Module {
 
           UserSettings.items.encodedPhrase = undefined;
           await UserSettings.removeItem("encodedPhrase");
+          return "";
         },
         updateEntries: async (state: ActionContext<AccountsState, object>) => {
           const entries = await this.getEntries();

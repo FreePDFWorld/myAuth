@@ -89,18 +89,42 @@ import { isSafari } from "../../browser";
 
 export default Vue.extend({
   data: function () {
-    const exportData = this.$store.state.accounts.exportData;
-    const exportEncData = this.$store.state.accounts.exportEncData;
-    const key = this.$store.state.accounts.key;
-
     return {
-      unsupportedAccounts: hasUnsupportedAccounts(exportData),
-      exportFile: getBackupFile(exportData),
-      exportEncryptedFile: getBackupFile(exportEncData, key),
-      exportOneLineOtpAuthFile: getOneLineOtpBackupFile(exportData),
+      exportFile: "",
+      exportEncryptedFile: "",
+      exportOneLineOtpAuthFile: "",
     };
   },
+  created() {
+    this.rebuildExportUrls();
+  },
+  beforeDestroy() {
+    this.revokeExportUrls();
+  },
+  watch: {
+    exportData: {
+      deep: true,
+      handler() {
+        this.rebuildExportUrls();
+      },
+    },
+    exportEncData: {
+      deep: true,
+      handler() {
+        this.rebuildExportUrls();
+      },
+    },
+  },
   computed: {
+    exportData(): { [h: string]: RawOTPStorage } {
+      return this.$store.state.accounts.exportData || {};
+    },
+    exportEncData(): { [h: string]: RawOTPStorage } {
+      return this.$store.state.accounts.exportEncData || {};
+    },
+    unsupportedAccounts(): boolean {
+      return hasUnsupportedAccounts(this.exportData);
+    },
     sync(): SyncState | undefined {
       return this.$store.state.sync;
     },
@@ -118,22 +142,35 @@ export default Vue.extend({
     },
   },
   methods: {
+    revokeExportUrls() {
+      for (const url of [
+        this.exportFile,
+        this.exportEncryptedFile,
+        this.exportOneLineOtpAuthFile,
+      ]) {
+        if (url && url.startsWith("blob:")) {
+          URL.revokeObjectURL(url);
+        }
+      }
+    },
+    rebuildExportUrls() {
+      this.revokeExportUrls();
+      this.exportFile = getBackupFile(this.exportData);
+      this.exportEncryptedFile = getBackupFile(this.exportEncData);
+      this.exportOneLineOtpAuthFile = getOneLineOtpBackupFile(this.exportData);
+    },
     openAccountPage() {
       this.$store.commit("style/showInfo");
       this.$store.commit("currentView/changeView", "AccountPage");
     },
     downloadBackUpOneLineOtpAuthFile() {
-      const exportData = this.$store.state.accounts.exportData;
-      window.open(getOneLineOtpBackupFile(exportData));
+      window.open(getOneLineOtpBackupFile(this.exportData));
     },
     downloadBackUpExportFile() {
-      const exportData = this.$store.state.accounts.exportData;
-      window.open(getBackupFile(exportData));
+      window.open(getBackupFile(this.exportData));
     },
     downloadBackUpExportEncryptedFile() {
-      const exportEncData = this.$store.state.accounts.exportEncData;
-      const key = this.$store.state.accounts.key;
-      window.open(getBackupFile(exportEncData, key));
+      window.open(getBackupFile(this.exportEncData));
     },
   },
 });

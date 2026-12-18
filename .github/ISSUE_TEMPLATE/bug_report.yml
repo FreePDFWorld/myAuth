@@ -1,5 +1,5 @@
 name: Bug Report
-description: Report a bug in Authenticator
+description: Report a bug in myAuth
 labels:
   - bug
   - unconfirmed
@@ -7,8 +7,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        Do not use this form to ask about lost codes or accounts!
-        Read more [here](https://authenticator.cc/docs/en/lost-codes).
+        Do not use this form to ask about lost codes or forgotten passcodes—without your passcode or Recovery Key, encrypted vaults cannot be recovered.
+        See [myAuth documentation](https://github.com/FreePDFWorld/myAuth#readme) for details.
   - type: textarea
     attributes:
       label: Describe the issue

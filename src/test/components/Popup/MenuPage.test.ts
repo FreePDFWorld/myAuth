@@ -83,49 +83,53 @@ describe("MenuPage", () => {
       });
     });
 
-    it("should open a new tab to the Chrome help page when the feedback button is clicked and the user agent is Chrome", async () => {
+    it("should open a new tab to the myAuth issues page when the feedback button is clicked and the user agent is Chrome", async () => {
       mockUserAgent(
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko)"
       );
       await clickMenuPageButtonByTitle(wrapper, localVue.prototype.i18n.feedback);
       assert.ok(
-        chrome.tabs.create.withArgs({ url: "https://otp.ee/chromeissues" })
-          .calledOnce,
-        "Tab create should be called with the Chrome URL"
+        chrome.tabs.create.withArgs({
+          url: "https://github.com/FreePDFWorld/myAuth/issues",
+        }).calledOnce,
+        "Tab create should be called with the myAuth issues URL"
       );
     });
 
-    it("should open a new tab to the Edge help page when the feedback button is clicked and the user agent is Edge", async () => {
+    it("should open a new tab to the myAuth issues page when the feedback button is clicked and the user agent is Edge", async () => {
       mockUserAgent(
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/79.0.3945.74 Safari/537.36 Edg/79.0.309.43"
       );
       await clickMenuPageButtonByTitle(wrapper, localVue.prototype.i18n.feedback);
       assert.ok(
-        chrome.tabs.create.withArgs({ url: "https://otp.ee/edgeissues" })
-          .calledOnce,
-        "Tab create should be called with the Edge URL"
+        chrome.tabs.create.withArgs({
+          url: "https://github.com/FreePDFWorld/myAuth/issues",
+        }).calledOnce,
+        "Tab create should be called with the myAuth issues URL"
       );
     });
 
-    it("should open a new tab to the Firefox help page when the feedback button is clicked and the user agent is Firefox", async () => {
+    it("should open a new tab to the myAuth issues page when the feedback button is clicked and the user agent is Firefox", async () => {
       mockUserAgent(
         "Mozilla/5.0 (Windows NT x.y; rv:10.0) Gecko/20100101 Firefox/10.0"
       );
       await clickMenuPageButtonByTitle(wrapper, localVue.prototype.i18n.feedback);
       assert.ok(
-        chrome.tabs.create.withArgs({ url: "https://otp.ee/firefoxissues" })
-          .calledOnce,
-        "Tab create should be called with the Firefox URL"
+        chrome.tabs.create.withArgs({
+          url: "https://github.com/FreePDFWorld/myAuth/issues",
+        }).calledOnce,
+        "Tab create should be called with the myAuth issues URL"
       );
     });
 
-    it("should open a new tab to the Chrome help page when the feedback button is clicked and the user agent is unknown", async () => {
+    it("should open a new tab to the myAuth issues page when the feedback button is clicked and the user agent is unknown", async () => {
       mockUserAgent("Unknown");
       await clickMenuPageButtonByTitle(wrapper, localVue.prototype.i18n.feedback);
       assert.ok(
-        chrome.tabs.create.withArgs({ url: "https://otp.ee/chromeissues" })
-          .called,
-        "Tab create should be called with the Chrome URL"
+        chrome.tabs.create.withArgs({
+          url: "https://github.com/FreePDFWorld/myAuth/issues",
+        }).called,
+        "Tab create should be called with the myAuth issues URL"
       );
     });
 
@@ -133,7 +137,7 @@ describe("MenuPage", () => {
       beforeEach(async () => {
         try {
           chrome.storage.managed.get.yieldsAsync({
-            feedbackURL: "https://authenticator.cc",
+            feedbackURL: "https://example.com/feedback",
           });
 
           store = new Vuex.Store({
@@ -162,7 +166,7 @@ describe("MenuPage", () => {
       it("should open a new tab to the page specified in ManagedStorage", async () => {
         await clickMenuPageButtonByTitle(wrapper, localVue.prototype.i18n.feedback);
         assert.ok(
-          chrome.tabs.create.withArgs({ url: "https://authenticator.cc" })
+          chrome.tabs.create.withArgs({ url: "https://example.com/feedback" })
             .called,
           "Tab create should be called with the feedback URL"
         );

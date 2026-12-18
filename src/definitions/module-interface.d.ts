@@ -80,6 +80,7 @@ interface AccountsState {
   exportEncData: { [k: string]: OTPEntryInterface | Key };
   keys: OldKey | Key[];
   wrongPassword: boolean;
+  hasLocalRecoveryKey: boolean;
   initComplete: boolean;
 }
 
@@ -122,6 +123,8 @@ interface SyncState {
   lastSyncAt: number;
   lastSyncRevision: number;
   pendingCount: number;
+  hasRecoveryKey?: boolean;
+  vaultHeaderDirty?: boolean;
   errorMessage: string;
 }
 

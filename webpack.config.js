@@ -14,6 +14,7 @@ module.exports = {
     options: "./src/options.ts",
     qrdebug: "./src/qrdebug.ts",
     permissions: "./src/permissions.ts",
+    recovery: "./src/recovery.ts",
   },
   module: {
     noParse: /\.wasm$/,

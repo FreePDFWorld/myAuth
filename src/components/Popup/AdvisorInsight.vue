@@ -6,8 +6,24 @@
       <a
         v-if="insight.id === 'accountSyncNotEnabled'"
         href="#"
-        v-on:click.prevent="openSync()"
+        v-on:click.prevent="openView('AccountPage')"
         >{{ i18n.sign_in }}</a
+      >
+      <a
+        v-else-if="insight.id === 'passwordNotSet'"
+        href="#"
+        v-on:click.prevent="openView('SetPasswordPage')"
+        >{{ i18n.security }}</a
+      >
+      <a
+        v-else-if="
+          insight.id === 'autoLockNotSet' ||
+          insight.id === 'autoFillNotEnabled' ||
+          insight.id === 'smartFilterNotEnabled'
+        "
+        href="#"
+        v-on:click.prevent="openView('PreferencesPage')"
+        >{{ i18n.resize_popup_page }}</a
       >
       <a
         v-else-if="insight.link"
@@ -28,8 +44,8 @@ export default Vue.extend({
     insight: AdvisorInsight,
   },
   methods: {
-    openSync() {
-      this.$store.commit("currentView/changeView", "AccountPage");
+    openView(page: string) {
+      this.$store.commit("currentView/changeView", page);
     },
     dismiss(insight: AdvisorInsight) {
       this.$store.commit("advisor/dismissInsight", insight.id);

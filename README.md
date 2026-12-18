@@ -6,10 +6,10 @@
 
 ## Core Architecture & Features
 
-### 1. Local-First by Default & Full Wipe on Sign-Out
+### 1. Local-First by Default & Flexible Disconnect
 - **Unauthenticated Mode (Local-Only)**: Adding OTPs without signing into Google stores secrets strictly inside `chrome.storage.local` on your device—nothing is uploaded remotely.
 - **Sign-In Merge & Restore**: When you sign in with Google, existing local OTP entries are encrypted client-side and merged into your Google Drive vault while restoring remote accounts automatically across your Chrome, Edge, and Chromium browsers.
-- **Complete Wipe on Sign-Out**: Signing out revokes OAuth tokens and removes all OTP secrets, vault keys, usage stats, and sync metadata from local browser storage.
+- **Flexible Disconnect (Keep Local or Wipe)**: Disconnecting Google Drive Sync revokes OAuth tokens and prompts you to choose between keeping local copies of your accounts on this browser or wiping all local OTP secrets, vault keys, and sync metadata.
 
 ### 2. Zero-Trust Google Drive Cloud Sync (Cross-Chromium)
 - **Google Drive AppData Sync**: Stores a single E2EE vault blob (`myauth-vault-v1.json`) inside your private, hidden Google Drive Application Data folder (`drive.appdata`). Encrypted locally with a **Vault Encryption Passphrase** (`PBKDF2-SHA256` 310,000 iterations + `HKDF-SHA256` + `AES-256-GCM`) so neither Google nor any third party can read your seeds.

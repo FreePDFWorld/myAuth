@@ -12,6 +12,16 @@ export const isSafari =
 export const isChrome =
   isChromium && !isEdge && !isOpera && !isVivaldi;
 
+export function isChromeBrowser(): boolean {
+  const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
+  const chromium = ua.indexOf("Chrome") >= 0;
+  const edge =
+    /\bEdg\//.test(ua) || /\bEdgA?\//.test(ua) || ua.indexOf("Edg") >= 0;
+  const opera = /\bOPR\//.test(ua);
+  const vivaldi = /\bVivaldi\//.test(ua);
+  return chromium && !edge && !opera && !vivaldi;
+}
+
 export async function isBraveBrowser(): Promise<boolean> {
   try {
     const nav = navigator as Navigator & {

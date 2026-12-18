@@ -38,7 +38,7 @@ ZERO-TRUST PRIVACY & GOOGLE DRIVE APPDATA SYNC
 • Client-Side Encryption: When signed in, every OTP entry is encrypted on your device using PBKDF2-SHA256 (310,000 rounds) + HKDF-SHA256 + AES-256-GCM before syncing into your private, hidden Google Drive AppData folder
 • Auto / Manual Sync Mode + Pending Changes counter
 • Printable Emergency Recovery Kit (offline snapshot with KDF metadata)
-• Complete Sign-Out Wipe: Signing out revokes your OAuth token and erases all local OTP secrets and keys
+• Flexible Disconnect: Disconnecting Google Drive revokes your OAuth token and lets you choose between keeping local copies or wiping all local OTP secrets and keys
 
 MIGRATE BACKUPS FROM ANDROID, IOS & DESKTOP
 • Google Authenticator batch QR exports (`otpauth-migration://`)

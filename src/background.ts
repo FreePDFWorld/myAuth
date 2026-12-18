@@ -122,6 +122,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           cachedKeyId: null,
         });
         await SyncService.lockAccountVault();
+        chrome.runtime.sendMessage({ action: "vaultLocked" }, () => {
+          void chrome.runtime.lastError;
+        });
       } else if (message.action === "resetAutolock") {
         await chrome.alarms.clear(AUTOLOCK_ALARM_NAME);
         await setAutolock();
@@ -238,17 +241,28 @@ chrome.alarms.onAlarm.addListener((alarm) => {
   }
 
   if (alarm.name === AUTOLOCK_ALARM_NAME) {
-    void chrome.storage.session.set({
-      cachedPassphrase: null,
-      cachedKeyId: null,
-    });
-    void SyncService.lockAccountVault();
-    if (contentTab && contentTab.id) {
-      chrome.tabs.sendMessage(contentTab.id, { action: "stopCapture" });
-    }
-    chrome.runtime.sendMessage({ action: "stopImport" }, () => {
-      void chrome.runtime.lastError;
-    });
+    void (async () => {
+      await chrome.storage.session.set({
+        cachedPassphrase: null,
+        cachedKeyId: null,
+      });
+      await SyncService.lockAccountVault();
+      if (contentTab && contentTab.id) {
+        chrome.tabs.sendMessage(
+          contentTab.id,
+          { action: "stopCapture" },
+          () => {
+            void chrome.runtime.lastError;
+          }
+        );
+      }
+      chrome.runtime.sendMessage({ action: "stopImport" }, () => {
+        void chrome.runtime.lastError;
+      });
+      chrome.runtime.sendMessage({ action: "vaultLocked" }, () => {
+        void chrome.runtime.lastError;
+      });
+    })();
   }
 });
 
@@ -394,6 +408,7 @@ async function getTotp(
 }
 
 chrome.commands.onCommand.addListener(async (command: string) => {
+  await UserSettings.updateItems();
   const { cachedPassphrase, cachedKeyId } = await chrome.storage.session.get();
   const activeAccount = await getAccountSession();
   const activeVaultKey = activeAccount ? await getActiveVaultKey() : null;
@@ -424,7 +439,9 @@ chrome.commands.onCommand.addListener(async (command: string) => {
         });
 
         contentTab = tab;
-        chrome.tabs.sendMessage(tab.id, { action: "capture" });
+        chrome.tabs.sendMessage(tab.id, { action: "capture" }, () => {
+          void chrome.runtime.lastError;
+        });
       }
       break;
 
@@ -455,10 +472,16 @@ chrome.commands.onCommand.addListener(async (command: string) => {
             entry.code !== CodeState.Encrypted &&
             entry.code !== CodeState.Invalid
           ) {
-            chrome.tabs.sendMessage(tab.id, {
-              action: "pastecode",
-              code: matchedEntries[0].code,
-            });
+            chrome.tabs.sendMessage(
+              tab.id,
+              {
+                action: "pastecode",
+                code: matchedEntries[0].code,
+              },
+              () => {
+                void chrome.runtime.lastError;
+              }
+            );
           }
         }
       }
@@ -494,43 +517,54 @@ async function setAutolock() {
   }
 }
 
+if (chrome.contextMenus?.onClicked) {
+  chrome.contextMenus.onClicked.addListener((_info, tab) => {
+    let popupUrl = "view/popup.html?popup=true";
+    if (tab && tab.url && tab.title) {
+      popupUrl +=
+        "&url=" +
+        encodeURIComponent(tab.url) +
+        "&title=" +
+        encodeURIComponent(tab.title);
+    }
+    const windowType = isFirefox ? "detached_panel" : "popup";
+    chrome.windows.create({
+      url: chrome.runtime.getURL(popupUrl),
+      type: windowType as chrome.windows.createTypeEnum,
+      height: 540,
+      width: 380,
+    });
+  });
+}
+
 async function updateContextMenu() {
+  if (!chrome.contextMenus) {
+    return;
+  }
+  await UserSettings.updateItems();
   chrome.permissions.contains(
     {
       permissions: ["contextMenus"],
     },
     (result) => {
-      if (result) {
-        if (UserSettings.items.enableContextMenu === true) {
-          chrome.contextMenus.removeAll();
-          chrome.contextMenus.create({
-            id: "otpContextMenu",
-            title: chrome.i18n.getMessage("extName"),
-            contexts: ["all"],
-          });
-          chrome.contextMenus.onClicked.addListener((info, tab) => {
-            let popupUrl = "view/popup.html?popup=true";
-            if (tab && tab.url && tab.title) {
-              popupUrl +=
-                "&url=" +
-                encodeURIComponent(tab.url) +
-                "&title=" +
-                encodeURIComponent(tab.title);
-            }
-            const windowType = isFirefox ? "detached_panel" : "popup";
-            chrome.windows.create({
-              url: chrome.runtime.getURL(popupUrl),
-              type: windowType as chrome.windows.createTypeEnum,
-              height: 540,
-              width: 380,
-            });
-
-            return true;
-          });
-        } else {
-          chrome.contextMenus.removeAll();
-        }
+      if (!result) {
+        return;
       }
+      chrome.contextMenus.removeAll(() => {
+        void chrome.runtime.lastError;
+        if (UserSettings.items.enableContextMenu === true) {
+          chrome.contextMenus.create(
+            {
+              id: "otpContextMenu",
+              title: chrome.i18n.getMessage("extName"),
+              contexts: ["all"],
+            },
+            () => {
+              void chrome.runtime.lastError;
+            }
+          );
+        }
+      });
     }
   );
 }

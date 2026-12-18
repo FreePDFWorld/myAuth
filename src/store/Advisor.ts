@@ -98,14 +98,14 @@ export class Advisor implements Module {
         dismissInsight: async (state: AdvisorState, insightId: string) => {
           state.ignoreList.push(insightId);
           UserSettings.items.advisorIgnoreList = state.ignoreList;
-          UserSettings.commitItems();
+          await UserSettings.commitItems();
 
           state.insights = await this.getInsights();
         },
         clearIgnoreList: async (state: AdvisorState) => {
           state.ignoreList = [];
           UserSettings.items.advisorIgnoreList = undefined;
-          UserSettings.commitItems();
+          await UserSettings.commitItems();
 
           state.insights = await this.getInsights();
         },

@@ -1,5 +1,7 @@
 export const DEFAULT_KDF_ITERATIONS = 310000;
 
+const RECOVERY_KEY_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
 function getSubtle(): SubtleCrypto {
   if (typeof globalThis !== "undefined" && globalThis.crypto?.subtle) {
     return globalThis.crypto.subtle;
@@ -36,13 +38,29 @@ export function generateSaltBase64(byteLength = 16): string {
   return bytesToBase64(bytes);
 }
 
-export async function deriveAccountKeys(
-  password: string,
+export function normalizeRecoveryKey(raw: string): string {
+  return (raw || "").replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+}
+
+export function generateRecoveryKey(): string {
+  // 24 characters from 32-char unambiguous alphabet = 120 bits of entropy
+  const chars: string[] = [];
+  const random = new Uint8Array(24);
+  globalThis.crypto.getRandomValues(random);
+  for (let i = 0; i < 24; i++) {
+    chars.push(RECOVERY_KEY_ALPHABET[random[i] & 31]);
+  }
+  return chars.join("").match(/.{1,4}/g)!.join("-");
+}
+
+async function deriveAesGcmKey(
+  secret: string,
   kdfSalt: string,
+  hkdfInfo: string,
   iterations = DEFAULT_KDF_ITERATIONS
 ): Promise<{
-  vaultKey: CryptoKey;
-  vaultKeyJwk: JsonWebKey;
+  key: CryptoKey;
+  jwk: JsonWebKey;
 }> {
   const subtle = getSubtle();
   const encoder = new TextEncoder();
@@ -56,7 +74,7 @@ export async function deriveAccountKeys(
 
   const passwordKey = await subtle.importKey(
     "raw",
-    encoder.encode(password),
+    encoder.encode(secret),
     "PBKDF2",
     false,
     ["deriveBits"]
@@ -81,12 +99,12 @@ export async function deriveAccountKeys(
     ["deriveKey"]
   );
 
-  const vaultKey = await subtle.deriveKey(
+  const key = await subtle.deriveKey(
     {
       name: "HKDF",
       hash: "SHA-256",
       salt: new ArrayBuffer(0),
-      info: toArrayBuffer(encoder.encode("myauth-vault-aes-gcm-v1")),
+      info: toArrayBuffer(encoder.encode(hkdfInfo)),
     },
     masterHkdfKey,
     {
@@ -97,12 +115,91 @@ export async function deriveAccountKeys(
     ["encrypt", "decrypt"]
   );
 
-  const vaultKeyJwk = await subtle.exportKey("jwk", vaultKey);
+  const jwk = await subtle.exportKey("jwk", key);
 
-  return {
-    vaultKey,
-    vaultKeyJwk,
-  };
+  return { key, jwk };
+}
+
+export async function deriveAccountKeys(
+  password: string,
+  kdfSalt: string,
+  iterations = DEFAULT_KDF_ITERATIONS
+): Promise<{
+  vaultKey: CryptoKey;
+  vaultKeyJwk: JsonWebKey;
+}> {
+  const { key, jwk } = await deriveAesGcmKey(
+    password,
+    kdfSalt,
+    "myauth-vault-aes-gcm-v1",
+    iterations
+  );
+  return { vaultKey: key, vaultKeyJwk: jwk };
+}
+
+export async function derivePassphraseWrapKey(
+  passphrase: string,
+  kdfSalt: string,
+  iterations = DEFAULT_KDF_ITERATIONS
+): Promise<CryptoKey> {
+  const { key } = await deriveAesGcmKey(
+    passphrase,
+    kdfSalt,
+    "myauth-passphrase-wrap-v1",
+    iterations
+  );
+  return key;
+}
+
+export async function deriveRecoveryWrapKey(
+  recoveryKey: string,
+  recoverySalt: string,
+  iterations = DEFAULT_KDF_ITERATIONS
+): Promise<CryptoKey> {
+  const { key } = await deriveAesGcmKey(
+    normalizeRecoveryKey(recoveryKey),
+    recoverySalt,
+    "myauth-recovery-wrap-v1",
+    iterations
+  );
+  return key;
+}
+
+export async function generateMasterVaultKey(): Promise<{
+  vaultKey: CryptoKey;
+  vaultKeyJwk: JsonWebKey;
+}> {
+  const subtle = getSubtle();
+  const vaultKey = (await subtle.generateKey(
+    {
+      name: "AES-GCM",
+      length: 256,
+    },
+    true,
+    ["encrypt", "decrypt"]
+  )) as CryptoKey;
+  const vaultKeyJwk = await subtle.exportKey("jwk", vaultKey);
+  return { vaultKey, vaultKeyJwk };
+}
+
+export async function wrapVaultKeyJwk(
+  wrappingKey: CryptoKey,
+  vaultKeyJwk: JsonWebKey
+): Promise<{ ciphertext: string; iv: string }> {
+  return encryptVaultPayload(wrappingKey, vaultKeyJwk);
+}
+
+export async function unwrapVaultKeyJwk(
+  wrappingKey: CryptoKey,
+  wrapped: { ciphertext: string; iv: string }
+): Promise<{ vaultKey: CryptoKey; vaultKeyJwk: JsonWebKey }> {
+  const vaultKeyJwk = await decryptVaultPayload<JsonWebKey>(
+    wrappingKey,
+    wrapped.ciphertext,
+    wrapped.iv
+  );
+  const vaultKey = await importVaultKey(vaultKeyJwk);
+  return { vaultKey, vaultKeyJwk };
 }
 
 export async function importVaultKey(jwk: JsonWebKey): Promise<CryptoKey> {

@@ -3,6 +3,7 @@ import { OTPEntry, OTPType, OTPAlgorithm, CodeState, DataType } from "./otp";
 import { StorageLocation, UserSettings } from "./settings";
 import {
   RESERVED_STORAGE_KEYS,
+  clearLocalRecoveryData,
   getAccountSession,
   getActiveVaultKey,
   markEntriesDirty,
@@ -721,6 +722,7 @@ export class EntryStorage {
     } else if (isOldKey(keys)) {
       await BrowserStorage.remove("key");
     }
+    await clearLocalRecoveryData();
 
     const nextMap: Record<string, MyAuthVaultEntry> = {};
     entries.sort((a, b) => a.entry.index - b.entry.index);
@@ -734,6 +736,39 @@ export class EntryStorage {
         index: idx,
         updatedAt: item.updatedAt,
       };
+    });
+
+    if (Object.keys(nextMap).length > 0) {
+      await BrowserStorage.set(nextMap);
+    }
+  }
+
+  static async replaceAllWithLocalEntries(entries: OTPEntry[]): Promise<void> {
+    const existing = await BrowserStorage.get();
+    const toRemove = Object.keys(existing).filter(
+      (hash) => !RESERVED_STORAGE_KEYS.has(hash)
+    );
+    if (toRemove.length > 0) {
+      await BrowserStorage.remove(toRemove);
+    }
+
+    const keys = await BrowserStorage.getKeys();
+    if (!isOldKey(keys) && keys.length > 0) {
+      await BrowserStorage.remove(keys.map((k) => k.id));
+    } else if (isOldKey(keys)) {
+      await BrowserStorage.remove("key");
+    }
+    await clearLocalRecoveryData();
+
+    const nextMap: Record<string, RawOTPStorage> = {};
+    const ordered = entries
+      .filter((entry) => Boolean(entry.secret))
+      .slice()
+      .sort((a, b) => a.index - b.index);
+
+    ordered.forEach((entry, idx) => {
+      entry.index = idx;
+      nextMap[entry.hash] = this.serializeRawPayload(entry);
     });
 
     if (Object.keys(nextMap).length > 0) {

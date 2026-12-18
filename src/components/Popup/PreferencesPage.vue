@@ -153,7 +153,8 @@ export default Vue.extend({
         return this.$store.state.menu.autolock;
       },
       set(autolock: number) {
-        this.$store.commit("menu/setAutolock", autolock);
+        const sanitized = Math.max(0, Math.floor(Number(autolock) || 0));
+        this.$store.commit("menu/setAutolock", sanitized);
         chrome.runtime.sendMessage({ action: "resetAutolock" });
       },
     },
@@ -182,15 +183,24 @@ export default Vue.extend({
       chrome.runtime.sendMessage({ action: "openSidePanel" }, () => window.close());
     },
     popOut() {
-      const windowType = isFirefox ? "detached_panel" : "panel";
+      const windowType = isFirefox ? "detached_panel" : "popup";
       chrome.windows.create({
         url: chrome.runtime.getURL("view/popup.html?popup=true"),
         type: windowType as chrome.windows.createTypeEnum,
-        height: window.innerHeight,
-        width: window.innerWidth,
+        height: this.isSidePanel ? 540 : window.innerHeight || 540,
+        width: this.isSidePanel ? 380 : window.innerWidth || 380,
       });
+      if (!this.isSidePanel) {
+        window.close();
+      }
     },
     requireContextMenuPermission() {
+      if (!this.enableContextMenu) {
+        chrome.runtime.sendMessage({
+          action: "updateContextMenu",
+        });
+        return;
+      }
       chrome.permissions.request(
         {
           permissions: ["contextMenus"],

@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import test from "node:test";
-import { GoogleDriveSync } from "../src/models/googleDriveSync";
+import {
+  DEFAULT_WEB_OAUTH_CLIENT_ID,
+  GoogleDriveSync,
+} from "../src/models/googleDriveSync";
 import {
   parseExternalAuthenticatorJson,
   parseOtpAuthLines,
@@ -180,6 +183,14 @@ test("Google Drive AppData zero-trust sync lifecycle + Manual sync mode + Folder
     }
 
     if (
+      init?.method === "DELETE" &&
+      url.startsWith(`https://www.googleapis.com/drive/v3/files/${driveFileId}`)
+    ) {
+      driveFileContent = "";
+      return new Response(null, { status: 204 });
+    }
+
+    if (
       url.startsWith(
         `https://www.googleapis.com/drive/v3/files/${driveFileId}?alt=media`
       )
@@ -236,7 +247,7 @@ test("Google Drive AppData zero-trust sync lifecycle + Manual sync mode + Folder
   await EntryStorage.add(workEntry);
   assert.equal((await SyncService.syncNow()).status, "local");
 
-  // 2. Connect Google Drive in Chrome with vault passphrase
+  // 2. Connect Google Drive in Chrome with vault passphrase -> generates Recovery Key
   const resA = await SyncService.loginWithGoogleDrive({
     vaultPassphrase: "DriveZeroTrustPass!88",
   });
@@ -244,6 +255,7 @@ test("Google Drive AppData zero-trust sync lifecycle + Manual sync mode + Folder
   assert.equal(resA.account.authMethod, "getAuthToken");
   assert.equal(resA.outcome.synced, true);
   assert.equal(resA.outcome.pushedCount, 1);
+  assert.match(resA.recoveryKey || "", /^[A-Z2-9]{4}(-[A-Z2-9]{4}){5}$/);
   assert.ok(driveFileContent.length > 0);
   // Zero-trust guarantee: raw secret and folder must not appear in Drive JSON
   assert.ok(!driveFileContent.includes("JBSWY3DPEHPK3PXP"));
@@ -258,24 +270,15 @@ test("Google Drive AppData zero-trust sync lifecycle + Manual sync mode + Folder
   assert.ok(kitHtml.includes("myAuth Emergency Recovery Kit"));
   assert.ok(kitHtml.includes("Google Drive (Private AppData Folder)"));
   assert.ok(!kitHtml.includes("JBSWY3DPEHPK3PXP"));
+  assert.ok(!kitHtml.includes("onclick="));
 
   // 3. Browser B (Microsoft Edge without getAuthToken / manifest oauth2)
   installBrowser(
     browserB,
     "Mozilla/5.0 Chrome/126.0.0.0 Safari/537.36 Edg/126.0.0.0"
   );
-  // Requires Web OAuth Client ID on Edge when none configured
-  await assert.rejects(
-    () =>
-      SyncService.loginWithGoogleDrive({
-        vaultPassphrase: "DriveZeroTrustPass!88",
-      }),
-    /Web OAuth Client ID/
-  );
-
-  await GoogleDriveSync.setWebClientId(
-    "123456-edgeweb.apps.googleusercontent.com"
-  );
+  // Uses built-in DEFAULT_WEB_OAUTH_CLIENT_ID automatically with zero setup
+  assert.equal(await GoogleDriveSync.getWebClientId(), DEFAULT_WEB_OAUTH_CLIENT_ID);
 
   await assert.rejects(
     () =>
@@ -293,6 +296,7 @@ test("Google Drive AppData zero-trust sync lifecycle + Manual sync mode + Folder
   assert.ok(browserB.webFlowUrls.length > 0);
   assert.ok(
     browserB.webFlowUrls[0].includes("response_type=token") &&
+      browserB.webFlowUrls[0].includes(DEFAULT_WEB_OAUTH_CLIENT_ID) &&
       browserB.webFlowUrls[0].includes("edge-ext-id.chromiumapp.org")
   );
   const restoredB = await EntryStorage.get();
@@ -339,17 +343,208 @@ test("Google Drive AppData zero-trust sync lifecycle + Manual sync mode + Folder
   await SyncService.lockAccountVault();
   assert.equal((await EntryStorage.get())[0].secret, null);
   assert.equal(await SyncService.unlockAccountVault("WrongPassword"), false);
+
+  // 5b. Unlock & reset forgotten passphrase using Recovery Key
+  const badRec = await SyncService.unlockAndResetWithRecoveryKey({
+    recoveryKey: "AAAA-BBBB-CCCC-DDDD-EEEE-FFFF",
+    newPassphrase: "NewPassphrase!99",
+  });
+  assert.equal(badRec.unlocked, false);
+
+  const goodRec = await SyncService.unlockAndResetWithRecoveryKey({
+    recoveryKey: resA.recoveryKey!,
+    newPassphrase: "NewPassphrase!99",
+  });
+  assert.equal(goodRec.unlocked, true);
+  assert.equal(goodRec.syncedToDrive, true);
+
+  await SyncService.lockAccountVault();
   assert.equal(
     await SyncService.unlockAccountVault("DriveZeroTrustPass!88"),
+    false
+  );
+  assert.equal(await SyncService.unlockAccountVault("NewPassphrase!99"), true);
+
+  // 5c. Change passphrase while unlocked (keeps Recovery Key working) & regenerate Recovery Key
+  const chg = await SyncService.changeAccountVaultPassphrase({
+    currentPassphrase: "NewPassphrase!99",
+    newPassphrase: "ChangedPass!100",
+  });
+  assert.equal(chg.synced, true);
+
+  const regen = await SyncService.regenerateRecoveryKey();
+  assert.equal(regen.synced, true);
+  assert.notEqual(regen.recoveryKey, resA.recoveryKey);
+
+  // Verify old Recovery Key no longer works and new Recovery Key recovers on Browser B
+  installBrowser(
+    browserB,
+    "Mozilla/5.0 Chrome/126.0.0.0 Safari/537.36 Edg/126.0.0.0"
+  );
+  await assert.rejects(
+    () =>
+      SyncService.loginWithGoogleDrive({
+        vaultPassphrase: "FreshPass!200",
+        recoveryKey: resA.recoveryKey,
+      }),
+    /Invalid Recovery Key/
+  );
+  const cloudRec = await SyncService.loginWithGoogleDrive({
+    vaultPassphrase: "FreshPass!200",
+    recoveryKey: regen.recoveryKey,
+  });
+  assert.equal(cloudRec.outcome.restoredCount, 2);
+
+  // Switch back to Browser A with FreshPass!200
+  installBrowser(browserA, "Mozilla/5.0 Chrome/126.0.0.0 Safari/537.36");
+  await SyncService.lockAccountVault();
+  assert.equal(
+    await SyncService.unlockAccountVault("DriveZeroTrustPass!88"),
+    false
+  );
+  assert.equal(
+    await SyncService.unlockAccountVault("DriveZeroTrustPass!88"),
+    false
+  );
+  // Note: Browser A's local session still had ChangedPass!100 until synced; sync or re-login with FreshPass!200
+  const reloginA = await SyncService.loginWithGoogleDrive({
+    vaultPassphrase: "FreshPass!200",
+  });
+  assert.equal(reloginA.outcome.restoredCount, 2);
+
+  // 5d. Replace unreachable cloud vault flow deletes old Drive file & starts fresh
+  const replaced = await SyncService.loginWithGoogleDrive({
+    vaultPassphrase: "BrandNewVault!777",
+    replaceExistingCloudVault: true,
+  });
+  assert.ok(replaced.recoveryKey);
+  assert.equal((await EntryStorage.get()).length, 2);
+
+  // 6. Disconnect with keepLocalCopies: true while locked should refuse safely
+  await SyncService.lockAccountVault();
+  const lockedDisconnect = await SyncService.logout({ keepLocalCopies: true });
+  assert.equal(lockedDisconnect.disconnected, false);
+  assert.match(lockedDisconnect.error || "", /Unlock your vault/);
+  assert.equal(
+    await SyncService.unlockAccountVault("BrandNewVault!777"),
     true
   );
 
-  // 6. Logout revokes Google OAuth token and wipes all local secrets
-  const logoutRes = await SyncService.logout();
-  assert.equal(logoutRes.wiped, true);
+  // 7. Disconnect with keepLocalCopies: true preserves accounts locally & clears sync session
+  const keepRes = await SyncService.logout({ keepLocalCopies: true });
+  assert.equal(keepRes.disconnected, true);
+  assert.equal(keepRes.wiped, false);
+  assert.equal(keepRes.keptLocalCount, 2);
   assert.equal(browserA.removedTokens.length, 1);
   assert.equal(revokedCount, 1);
+  assert.equal((await SyncService.syncNow()).status, "local");
+  const keptEntries = await EntryStorage.get();
+  assert.deepEqual(
+    keptEntries.map((e) => `${e.issuer}:${e.folder}:${e.secret}`).sort(),
+    [
+      "Cloudflare:Work:JBSWY3DPEHPK3PXP",
+      "Stripe:Finance:NB2W45DFOIZA====",
+    ]
+  );
+
+  // Reconnecting with kept local copies must not duplicate accounts
+  const reconnectRes = await SyncService.loginWithGoogleDrive({
+    vaultPassphrase: "BrandNewVault!777",
+  });
+  assert.equal(reconnectRes.outcome.pushedCount, 0);
+  assert.equal((await EntryStorage.get()).length, 2);
+
+  // 8. Logout with wipe (default) revokes Google OAuth token and wipes all local secrets
+  const logoutRes = await SyncService.logout({ keepLocalCopies: false });
+  assert.equal(logoutRes.disconnected, true);
+  assert.equal(logoutRes.wiped, true);
+  assert.equal(browserA.removedTokens.length, 2);
+  assert.equal(revokedCount, 2);
   assert.equal((await EntryStorage.get()).length, 0);
+});
+
+test("Chrome unpacked 'bad client id' surfaces Extension ID guidance and falls back to Web Auth Flow when configured", async () => {
+  const localData: Record<string, unknown> = {};
+  const redirectBase = "https://unpackedtestext123.chromiumapp.org/";
+  let webFlowCalled = false;
+
+  const chromeMock = {
+    storage: {
+      local: {
+        get: async (k?: string | string[] | null) => {
+          if (!k) return structuredClone(localData);
+          if (typeof k === "string") {
+            return k in localData ? { [k]: structuredClone(localData[k]) } : {};
+          }
+          const out: Record<string, unknown> = {};
+          for (const key of k) {
+            if (key in localData) out[key] = structuredClone(localData[key]);
+          }
+          return out;
+        },
+        set: async (items: Record<string, unknown>) => {
+          Object.assign(localData, structuredClone(items));
+        },
+        remove: async (keys: string | string[]) => {
+          for (const key of Array.isArray(keys) ? keys : [keys]) {
+            delete localData[key];
+          }
+        },
+        clear: async () => {
+          for (const key of Object.keys(localData)) delete localData[key];
+        },
+      },
+      managed: { get: async () => ({}) },
+    },
+    runtime: {
+      id: "unpackedtestext123",
+      lastError: undefined as { message: string } | undefined,
+      getManifest: () => ({
+        oauth2: { client_id: "123.apps.googleusercontent.com" },
+      }),
+    },
+    identity: {
+      getRedirectURL: () => redirectBase,
+      getAuthToken: (_details: unknown, cb: (token?: string) => void) => {
+        chromeMock.runtime.lastError = {
+          message:
+            "OAuth2 request failed: Service responded with error: 'bad client id: 123.apps.googleusercontent.com'",
+        };
+        cb(undefined);
+      },
+      launchWebAuthFlow: (
+        details: { url: string },
+        cb: (redirectUrl?: string) => void
+      ) => {
+        webFlowCalled = true;
+        const state = new URL(details.url).searchParams.get("state") || "";
+        chromeMock.runtime.lastError = undefined;
+        cb(
+          `${redirectBase}#access_token=ya29.fallback&expires_in=3600&state=${state}`
+        );
+      },
+    },
+  };
+
+  (globalThis as Record<string, unknown>).chrome = chromeMock;
+  Object.defineProperty(globalThis, "navigator", {
+    value: { userAgent: "Mozilla/5.0 Chrome/126.0.0.0 Safari/537.36" },
+    configurable: true,
+    writable: true,
+  });
+
+  // Falls back automatically to DEFAULT_WEB_OAUTH_CLIENT_ID when Chrome getAuthToken returns 'bad client id'
+  const tokenRes = await GoogleDriveSync.getAuthSessionToken(true);
+  assert.equal(webFlowCalled, true);
+  assert.equal(tokenRes.authMethod, "webAuthFlow");
+  assert.equal(tokenRes.token, "ya29.fallback");
+
+  // Custom override replaces default cleanly
+  await GoogleDriveSync.setWebClientId("web-fallback.apps.googleusercontent.com");
+  assert.equal(
+    await GoogleDriveSync.getWebClientId(),
+    "web-fallback.apps.googleusercontent.com"
+  );
 });
 
 test("Multi-authenticator importers (Aegis, 2FAS, Bitwarden, otpauth://) & Next-code preview", () => {

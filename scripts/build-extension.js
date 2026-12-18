@@ -63,7 +63,45 @@ function packageTarget(target) {
   console.log(`Built myAuth ${target} extension into ./${target}`);
 }
 
-function buildExtension(targetArg = "chrome") {
+function createReleaseZip(target, outDir) {
+  const pkg = JSON.parse(
+    fs.readFileSync(path.join(root, "package.json"), "utf8")
+  );
+  const version = pkg.version || "1.0.0";
+  const releaseDir = path.join(root, "release");
+  fs.mkdirSync(releaseDir, { recursive: true });
+  const zipPath = path.join(releaseDir, `myAuth-${target}-v${version}.zip`);
+  rmrf(zipPath);
+
+  if (process.platform === "win32") {
+    const escapedSrc = outDir.replace(/'/g, "''");
+    const escapedDest = zipPath.replace(/'/g, "''");
+    const psScript = [
+      "Add-Type -AssemblyName System.IO.Compression",
+      "Add-Type -AssemblyName System.IO.Compression.FileSystem",
+      `$src = (Resolve-Path '${escapedSrc}').Path`,
+      `$dest = '${escapedDest}'`,
+      "if (Test-Path $dest) { Remove-Item $dest -Force }",
+      "$zip = [System.IO.Compression.ZipFile]::Open($dest, [System.IO.Compression.ZipArchiveMode]::Create)",
+      "try {",
+      "  Get-ChildItem -Path $src -Recurse -File | ForEach-Object {",
+      "    $rel = $_.FullName.Substring($src.Length).TrimStart('\\', '/') -replace '\\\\', '/'",
+      "    [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $_.FullName, $rel, [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null",
+      "  }",
+      "} finally { $zip.Dispose() }",
+    ].join("; ");
+    const encoded = Buffer.from(psScript, "utf16le").toString("base64");
+    execSync(`powershell -NoProfile -EncodedCommand ${encoded}`, {
+      cwd: root,
+      stdio: "inherit",
+    });
+  } else {
+    execSync(`zip -r -q "${zipPath}" .`, { cwd: outDir, stdio: "inherit" });
+  }
+  console.log(`Packaged release archive: ./release/myAuth-${target}-v${version}.zip`);
+}
+
+function buildExtension(targetArg = "chrome", options = {}) {
   const targets =
     targetArg === "chromium" || targetArg === "all"
       ? ["chrome", "edge"]
@@ -88,12 +126,17 @@ function buildExtension(targetArg = "chrome") {
 
   for (const t of targets) {
     packageTarget(t);
+    if (options.zip) {
+      createReleaseZip(t, path.join(root, t));
+    }
   }
 }
 
 if (require.main === module) {
-  const arg = (process.argv[2] || "chrome").toLowerCase();
-  buildExtension(arg);
+  const args = process.argv.slice(2);
+  const zip = args.includes("--zip");
+  const target = (args.find((a) => !a.startsWith("-")) || "chrome").toLowerCase();
+  buildExtension(target, { zip });
 }
 
 module.exports = { buildExtension };

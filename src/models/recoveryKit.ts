@@ -1,5 +1,14 @@
 import { AccountSessionData } from "./syncStorage";
 
+export const RECOVERY_KIT_STORAGE_KEY = "myauthPendingRecoveryKit";
+
+export interface RecoveryKitPayload {
+  account: AccountSessionData;
+  entryCount: number;
+  encryptedSnapshotJson: string;
+  recoveryKey?: string;
+}
+
 export function escapeHtml(raw: string): string {
   return raw
     .replace(/&/g, "&amp;")
@@ -8,15 +17,71 @@ export function escapeHtml(raw: string): string {
     .replace(/"/g, "&quot;");
 }
 
-export function buildRecoveryKitHtml(params: {
-  account: AccountSessionData;
-  entryCount: number;
-  encryptedSnapshotJson: string;
-}): string {
-  const { account, entryCount, encryptedSnapshotJson } = params;
-  const created = new Date().toISOString().replace("T", " ").slice(0, 19) + " UTC";
+export function buildRecoveryKitSheetInnerHtml(
+  params: RecoveryKitPayload
+): string {
+  const { account, entryCount, encryptedSnapshotJson, recoveryKey } = params;
+  const created =
+    new Date().toISOString().replace("T", " ").slice(0, 19) + " UTC";
   const providerLabel = "Google Drive (Private AppData Folder)";
+  const recoveryKeyBox = recoveryKey
+    ? `<div class="box" style="grid-column: span 2; background: #e8f0fe; border-color: #1a73e8;">
+        <label>Vault Recovery Key (Use to reset a forgotten passcode)</label>
+        <strong style="font-family: monospace; font-size: 15px; letter-spacing: 0.05em;">${escapeHtml(recoveryKey)}</strong>
+      </div>`
+    : `<div class="box" style="grid-column: span 2;">
+        <label>Vault Recovery Key</label>
+        <strong>${
+          account.wrappedByRecovery
+            ? "Configured at setup (stored offline by you; use Passphrase & Recovery Key → Generate New Recovery Key if lost)"
+            : "Not set on this legacy vault (use Passphrase & Recovery Key → Update Vault Passphrase to enable)"
+        }</strong>
+      </div>`;
 
+  return `<div class="top">
+      <div>
+        <h1>myAuth Emergency Recovery Kit</h1>
+        <div class="meta">Generated ${escapeHtml(created)}</div>
+      </div>
+      <div class="meta">Zero-Knowledge E2EE Vault</div>
+    </div>
+
+    <div class="warn">
+      <strong>Store this document in a secure physical location or password manager.</strong>
+      Your vault is encrypted client-side using PBKDF2-SHA256 (${account.user.kdfIterations.toLocaleString()} iterations) and AES-256-GCM. Without your Vault Passphrase or your saved Recovery Key, neither Google nor myAuth can decrypt these accounts.
+    </div>
+
+    <div class="grid">
+      <div class="box">
+        <label>Account Email</label>
+        <strong>${escapeHtml(account.user.email)}</strong>
+      </div>
+      <div class="box">
+        <label>Sync Provider</label>
+        <strong>${escapeHtml(providerLabel)}</strong>
+      </div>
+      <div class="box">
+        <label>Vault Revision &amp; Entries</label>
+        <strong>Revision #${account.lastSyncRevision} &middot; ${entryCount} OTP account(s)</strong>
+      </div>
+      <div class="box">
+        <label>KDF Salt (Base64)</label>
+        <strong>${escapeHtml(account.user.kdfSalt)}</strong>
+      </div>
+      ${recoveryKeyBox}
+    </div>
+
+    <div class="pass-line">
+      <strong>Write down your Vault Passphrase hint (never store full plaintext passwords online):</strong>
+      <br /><br />
+      ________________________________________________________________________
+    </div>
+
+    <h3>Encrypted Vault Snapshot</h3>
+    <pre>${escapeHtml(encryptedSnapshotJson)}</pre>`;
+}
+
+export function buildRecoveryKitHtml(params: RecoveryKitPayload): string {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -96,69 +161,18 @@ export function buildRecoveryKitHtml(params: {
       max-height: 260px;
       overflow: auto;
     }
-    .actions { margin-top: 16px; display: flex; gap: 10px; }
-    button {
-      padding: 9px 16px;
-      border-radius: 8px;
-      border: 1px solid #1a73e8;
-      background: #1a73e8;
-      color: #fff;
-      font-weight: 600;
-      cursor: pointer;
-    }
+    .print-tip { margin-top: 14px; font-size: 12px; color: #5f6368; }
     @media print {
       body { background: #fff; padding: 0; }
-      .actions { display: none; }
+      .print-tip { display: none; }
       .sheet { border: none; }
     }
   </style>
 </head>
 <body>
   <div class="sheet">
-    <div class="top">
-      <div>
-        <h1>myAuth Emergency Recovery Kit</h1>
-        <div class="meta">Generated ${escapeHtml(created)}</div>
-      </div>
-      <div class="meta">Zero-Knowledge E2EE Vault</div>
-    </div>
-
-    <div class="warn">
-      <strong>Store this document in a secure physical location or password manager.</strong>
-      Your vault is encrypted client-side using PBKDF2-SHA256 (${account.user.kdfIterations.toLocaleString()} iterations) and AES-256-GCM. Without your Vault Passphrase, neither Google nor myAuth can decrypt these accounts.
-    </div>
-
-    <div class="grid">
-      <div class="box">
-        <label>Account Email</label>
-        <strong>${escapeHtml(account.user.email)}</strong>
-      </div>
-      <div class="box">
-        <label>Sync Provider</label>
-        <strong>${escapeHtml(providerLabel)}</strong>
-      </div>
-      <div class="box">
-        <label>Vault Revision &amp; Entries</label>
-        <strong>Revision #${account.lastSyncRevision} &middot; ${entryCount} OTP account(s)</strong>
-      </div>
-      <div class="box">
-        <label>KDF Salt (Base64)</label>
-        <strong>${escapeHtml(account.user.kdfSalt)}</strong>
-      </div>
-    </div>
-
-    <div class="pass-line">
-      <strong>Write down your Vault Passphrase hint (never store full plaintext passwords online):</strong>
-      <br /><br />
-      ________________________________________________________________________
-    </div>
-
-    <h3>Encrypted Vault Snapshot</h3>
-    <pre>${escapeHtml(encryptedSnapshotJson)}</pre>
-
-    <div class="actions">
-      <button onclick="window.print()">Print / Save as PDF</button>
-    </div>
+    ${buildRecoveryKitSheetInnerHtml(params)}
+    <div class="print-tip">Tip: Press Ctrl+P (Windows/Linux) or Cmd+P (macOS) to print or save as PDF.</div>
   </div>
 </body>
 </html>`;

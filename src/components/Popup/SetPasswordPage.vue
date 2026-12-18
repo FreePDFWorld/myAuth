@@ -1,14 +1,33 @@
 <template>
   <div class="ma-stack">
+    <!-- One-Time Local Recovery Key Banner -->
+    <div v-if="generatedRecoveryKey" class="ma-stack">
+      <div class="ma-alert ma-alert-warning">
+        <strong>Save your Recovery Key offline now.</strong> It is shown only once. If you ever forget your local password, this key lets you unlock and reset your password without losing accounts.
+      </div>
+      <div class="ma-card-panel">
+        <div class="ma-panel-title">Local Vault Recovery Key</div>
+        <div class="ma-recovery-code">{{ generatedRecoveryKey }}</div>
+        <div class="ma-btn-row">
+          <a-button variant="secondary" @click="copyRecoveryKey()">
+            Copy Key
+          </a-button>
+          <a-button variant="primary" @click="finishRecoveryKey()">
+            I've Saved It
+          </a-button>
+        </div>
+      </div>
+    </div>
+
     <!-- Logged-In Account Encryption Card -->
-    <div v-if="isLoggedIn" class="ma-stack">
+    <div v-else-if="isLoggedIn" class="ma-stack">
       <div class="ma-info-note">
         Your vault is end-to-end encrypted with your <strong>myAuth account key</strong>. Secrets are encrypted locally and on the sync server.
       </div>
       <div class="ma-card-panel">
         <div class="ma-panel-title">Session Protection</div>
         <p class="ma-helper-text">
-          Locking hides all OTP codes until you re-enter your account password. Signing out permanently removes all OTP secrets from this browser.
+          Locking hides all OTP codes until you re-enter your account password. Disconnecting Google Sync lets you either keep local copies or wipe secrets from this browser.
         </p>
         <div class="ma-stack-sm">
           <a-button variant="primary" @click="lockAccount()">
@@ -23,7 +42,9 @@
 
     <!-- Local-Only Argon2 Password Setup -->
     <div v-else class="ma-stack">
-      <div class="ma-alert ma-alert-warning">{{ i18n.security_warning }}</div>
+      <div class="ma-alert ma-alert-warning">
+        {{ i18n.security_warning }} If you forget your password and lose your Recovery Key, nobody—including myAuth—can recover your accounts.
+      </div>
       <a-text-input
         :label="i18n.current_phrase"
         type="password"
@@ -74,6 +95,7 @@ export default Vue.extend({
       phrase: "",
       currentPhrase: "",
       confirm: "",
+      generatedRecoveryKey: "",
     };
   },
   computed: {
@@ -162,7 +184,38 @@ export default Vue.extend({
         }
       }
 
-      await this.$store.dispatch("accounts/changePassphrase", this.phrase);
+      const recoveryKey = (await this.$store.dispatch(
+        "accounts/changePassphrase",
+        this.phrase
+      )) as string;
+      this.phrase = "";
+      this.currentPhrase = "";
+      this.confirm = "";
+      if (recoveryKey) {
+        this.generatedRecoveryKey = recoveryKey;
+        this.$store.commit("currentView/changeView", "SetPasswordPage");
+        return;
+      }
+      this.$store.commit("notification/alert", this.i18n.updateSuccess);
+      this.$store.commit("style/hideInfo");
+    },
+    async copyRecoveryKey() {
+      if (!this.generatedRecoveryKey) return;
+      try {
+        await navigator.clipboard.writeText(this.generatedRecoveryKey);
+        this.$store.dispatch(
+          "notification/ephermalMessage",
+          "Recovery Key copied"
+        );
+      } catch {
+        this.$store.commit(
+          "notification/alert",
+          `Copy this Recovery Key: ${this.generatedRecoveryKey}`
+        );
+      }
+    },
+    finishRecoveryKey() {
+      this.generatedRecoveryKey = "";
       this.$store.commit("notification/alert", this.i18n.updateSuccess);
       this.$store.commit("style/hideInfo");
     },

@@ -237,7 +237,18 @@ export default Vue.extend({
       this.$store.commit("accounts/stopFilter");
     },
     lock() {
-      chrome.runtime.sendMessage({ action: "lock" }, () => window.close());
+      const sidePanel = Boolean(this.isSidePanel());
+      chrome.runtime.sendMessage({ action: "lock" }, async () => {
+        void chrome.runtime.lastError;
+        if (sidePanel) {
+          await this.$store.dispatch("sync/refreshState");
+          await this.$store.dispatch("accounts/lockLocalVault");
+          this.$store.commit("style/showInfo", true);
+          this.$store.commit("currentView/changeView", "EnterPasswordPage");
+        } else {
+          window.close();
+        }
+      });
     },
     async beginCapture() {
       if (

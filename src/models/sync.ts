@@ -5,16 +5,18 @@ import {
 } from "./googleDriveSync";
 import { OTPEntry } from "./otp";
 import { UserSettings } from "./settings";
-import { BrowserStorage, EntryStorage } from "./storage";
+import { ACCOUNT_VAULT_KEY_ID, BrowserStorage, EntryStorage } from "./storage";
 import {
   AccountSessionData,
   GoogleAuthMethod,
   SyncMetaMap,
   SyncStatus,
+  WrappedKeyBlob,
   clearAccountSession,
   clearActiveVaultKeyJwk,
   getAccountSession,
   getActiveVaultKey,
+  getActiveVaultKeyJwk,
   getSyncMeta,
   saveAccountSession,
   saveSyncMeta,
@@ -24,8 +26,14 @@ import {
   DEFAULT_KDF_ITERATIONS,
   decryptVaultPayload,
   deriveAccountKeys,
+  derivePassphraseWrapKey,
+  deriveRecoveryWrapKey,
   encryptVaultPayload,
+  generateMasterVaultKey,
+  generateRecoveryKey,
   generateSaltBase64,
+  unwrapVaultKeyJwk,
+  wrapVaultKeyJwk,
 } from "./vaultCrypto";
 
 export interface SyncOutcome {
@@ -33,6 +41,20 @@ export interface SyncOutcome {
   status: SyncStatus;
   pushedCount: number;
   restoredCount: number;
+  error?: string;
+}
+
+export interface LogoutOptions {
+  keepLocalCopies?: boolean;
+  forceWipe?: boolean;
+  forceDisconnect?: boolean;
+}
+
+export interface LogoutResult {
+  disconnected: boolean;
+  wiped: boolean;
+  keptLocalCount: number;
+  hasUnsynced: boolean;
   error?: string;
 }
 
@@ -61,10 +83,16 @@ export class SyncService {
 
   static async loginWithGoogleDrive(params: {
     vaultPassphrase: string;
+    recoveryKey?: string;
+    replaceExistingCloudVault?: boolean;
     localEntries?: OTPEntry[];
     tokenOverride?: string;
     profileOverride?: { sub: string; email: string; name?: string };
-  }): Promise<{ account: AccountSessionData; outcome: SyncOutcome }> {
+  }): Promise<{
+    account: AccountSessionData;
+    outcome: SyncOutcome;
+    recoveryKey?: string;
+  }> {
     if (!params.vaultPassphrase || params.vaultPassphrase.length < 8) {
       throw new Error(
         "Enter a Vault Encryption Passphrase (minimum 8 characters)."
@@ -105,6 +133,19 @@ export class SyncService {
     let driveVault: DriveVaultFile | null = null;
     let fileId = found.fileId;
 
+    if (fileId && params.replaceExistingCloudVault) {
+      const del = await GoogleDriveSync.deleteVaultFile(
+        token,
+        fileId,
+        authMethod
+      );
+      token = del.token;
+      if (del.tokenExpiresAt) {
+        tokenExpiresAt = del.tokenExpiresAt;
+      }
+      fileId = null;
+    }
+
     if (fileId) {
       const dl = await GoogleDriveSync.downloadVaultFile(
         token,
@@ -122,20 +163,41 @@ export class SyncService {
     let vaultKeyJwk: JsonWebKey;
     let kdfSalt: string;
     let kdfIterations: number;
+    let recoverySalt: string | undefined;
+    let wrappedByPassphrase: WrappedKeyBlob | undefined;
+    let wrappedByRecovery: WrappedKeyBlob | undefined;
+    let generatedRecoveryKey: string | undefined;
+    let headerUpdated = false;
 
     if (driveVault && driveVault.kdfSalt) {
       kdfSalt = driveVault.kdfSalt;
       kdfIterations = driveVault.kdfIterations || DEFAULT_KDF_ITERATIONS;
-      const derived = await deriveAccountKeys(
-        params.vaultPassphrase,
-        kdfSalt,
-        kdfIterations
-      );
-      vaultKey = derived.vaultKey;
-      vaultKeyJwk = derived.vaultKeyJwk;
+      recoverySalt = driveVault.recoverySalt;
+      wrappedByPassphrase = driveVault.wrappedByPassphrase;
+      wrappedByRecovery = driveVault.wrappedByRecovery;
 
-      if (driveVault.vaultCheck?.ciphertext) {
+      if (params.recoveryKey) {
+        if (!wrappedByRecovery || !recoverySalt) {
+          throw new Error(
+            "This Google Drive vault does not have a Recovery Key configured."
+          );
+        }
         try {
+          const recKek = await deriveRecoveryWrapKey(
+            params.recoveryKey,
+            recoverySalt,
+            kdfIterations
+          );
+          const unwrapped = await unwrapVaultKeyJwk(recKek, wrappedByRecovery);
+          vaultKey = unwrapped.vaultKey;
+          vaultKeyJwk = unwrapped.vaultKeyJwk;
+        } catch {
+          throw new Error(
+            "Invalid Recovery Key for your existing Google Drive vault."
+          );
+        }
+
+        if (driveVault.vaultCheck?.ciphertext) {
           const verified = await decryptVaultPayload<{ check: string }>(
             vaultKey,
             driveVault.vaultCheck.ciphertext,
@@ -144,22 +206,106 @@ export class SyncService {
           if (verified.check !== "myauth-vault-ok") {
             throw new Error("Vault check mismatch.");
           }
+        }
+
+        // Rotate passphrase wrapper to the user's new passphrase
+        kdfSalt = generateSaltBase64(16);
+        const newPassKek = await derivePassphraseWrapKey(
+          params.vaultPassphrase,
+          kdfSalt,
+          kdfIterations
+        );
+        wrappedByPassphrase = await wrapVaultKeyJwk(newPassKek, vaultKeyJwk);
+        driveVault.kdfSalt = kdfSalt;
+        driveVault.wrappedByPassphrase = wrappedByPassphrase;
+        driveVault.revision += 1;
+        headerUpdated = true;
+      } else if (wrappedByPassphrase) {
+        try {
+          const passKek = await derivePassphraseWrapKey(
+            params.vaultPassphrase,
+            kdfSalt,
+            kdfIterations
+          );
+          const unwrapped = await unwrapVaultKeyJwk(
+            passKek,
+            wrappedByPassphrase
+          );
+          vaultKey = unwrapped.vaultKey;
+          vaultKeyJwk = unwrapped.vaultKeyJwk;
         } catch {
           throw new Error(
             "Incorrect Vault Passphrase for your existing Google Drive vault."
           );
         }
+
+        if (driveVault.vaultCheck?.ciphertext) {
+          try {
+            const verified = await decryptVaultPayload<{ check: string }>(
+              vaultKey,
+              driveVault.vaultCheck.ciphertext,
+              driveVault.vaultCheck.iv
+            );
+            if (verified.check !== "myauth-vault-ok") {
+              throw new Error("Vault check mismatch.");
+            }
+          } catch {
+            throw new Error(
+              "Incorrect Vault Passphrase for your existing Google Drive vault."
+            );
+          }
+        }
+      } else {
+        // Legacy v1 vault without wrapped key wrappers
+        const derived = await deriveAccountKeys(
+          params.vaultPassphrase,
+          kdfSalt,
+          kdfIterations
+        );
+        vaultKey = derived.vaultKey;
+        vaultKeyJwk = derived.vaultKeyJwk;
+
+        if (driveVault.vaultCheck?.ciphertext) {
+          try {
+            const verified = await decryptVaultPayload<{ check: string }>(
+              vaultKey,
+              driveVault.vaultCheck.ciphertext,
+              driveVault.vaultCheck.iv
+            );
+            if (verified.check !== "myauth-vault-ok") {
+              throw new Error("Vault check mismatch.");
+            }
+          } catch {
+            throw new Error(
+              "Incorrect Vault Passphrase for your existing Google Drive vault."
+            );
+          }
+        }
       }
     } else {
       kdfSalt = generateSaltBase64(16);
       kdfIterations = DEFAULT_KDF_ITERATIONS;
-      const derived = await deriveAccountKeys(
+      recoverySalt = generateSaltBase64(16);
+      generatedRecoveryKey = generateRecoveryKey();
+
+      const master = await generateMasterVaultKey();
+      vaultKey = master.vaultKey;
+      vaultKeyJwk = master.vaultKeyJwk;
+
+      const passKek = await derivePassphraseWrapKey(
         params.vaultPassphrase,
         kdfSalt,
         kdfIterations
       );
-      vaultKey = derived.vaultKey;
-      vaultKeyJwk = derived.vaultKeyJwk;
+      const recKek = await deriveRecoveryWrapKey(
+        generatedRecoveryKey,
+        recoverySalt,
+        kdfIterations
+      );
+
+      wrappedByPassphrase = await wrapVaultKeyJwk(passKek, vaultKeyJwk);
+      wrappedByRecovery = await wrapVaultKeyJwk(recKek, vaultKeyJwk);
+
       const vaultCheck = await encryptVaultPayload(vaultKey, {
         check: "myauth-vault-ok",
         userId: profile.sub || profile.email,
@@ -169,6 +315,9 @@ export class SyncService {
         version: 1,
         kdfSalt,
         kdfIterations,
+        recoverySalt,
+        wrappedByPassphrase,
+        wrappedByRecovery,
         vaultCheck,
         revision: 0,
         updatedAt: Date.now(),
@@ -245,7 +394,7 @@ export class SyncService {
       pushedCount += 1;
     }
 
-    if (!fileId || pushedCount > 0) {
+    if (!fileId || pushedCount > 0 || headerUpdated) {
       driveVault.updatedAt = Date.now();
       const uploaded = await GoogleDriveSync.uploadVaultFile(
         token,
@@ -295,6 +444,10 @@ export class SyncService {
       sessionExpired: false,
       vaultCheckCiphertext: driveVault.vaultCheck.ciphertext,
       vaultCheckIv: driveVault.vaultCheck.iv,
+      recoverySalt,
+      wrappedByPassphrase,
+      wrappedByRecovery,
+      vaultHeaderDirty: false,
     };
 
     await saveAccountSession(account);
@@ -309,6 +462,7 @@ export class SyncService {
         pushedCount,
         restoredCount,
       },
+      recoveryKey: generatedRecoveryKey,
     };
   }
 
@@ -565,7 +719,28 @@ export class SyncService {
         }
       }
 
-      if (pushedCount > 0 || !fileId) {
+      if (account.vaultHeaderDirty) {
+        remoteVault.kdfSalt = account.user.kdfSalt;
+        remoteVault.kdfIterations = account.user.kdfIterations;
+        if (account.recoverySalt) {
+          remoteVault.recoverySalt = account.recoverySalt;
+        }
+        if (account.wrappedByPassphrase) {
+          remoteVault.wrappedByPassphrase = account.wrappedByPassphrase;
+        }
+        if (account.wrappedByRecovery) {
+          remoteVault.wrappedByRecovery = account.wrappedByRecovery;
+        }
+        if (account.vaultCheckCiphertext && account.vaultCheckIv) {
+          remoteVault.vaultCheck = {
+            ciphertext: account.vaultCheckCiphertext,
+            iv: account.vaultCheckIv,
+          };
+        }
+        remoteVault.revision += 1;
+      }
+
+      if (pushedCount > 0 || !fileId || account.vaultHeaderDirty) {
         remoteVault.updatedAt = Date.now();
         const uploaded = await GoogleDriveSync.uploadVaultFile(
           token,
@@ -595,6 +770,22 @@ export class SyncService {
 
       const updated: AccountSessionData = {
         ...account,
+        user: {
+          ...account.user,
+          kdfSalt: remoteVault.kdfSalt || account.user.kdfSalt,
+          kdfIterations:
+            remoteVault.kdfIterations || account.user.kdfIterations,
+          vaultRevision: remoteVault.revision,
+        },
+        recoverySalt: remoteVault.recoverySalt || account.recoverySalt,
+        wrappedByPassphrase:
+          remoteVault.wrappedByPassphrase || account.wrappedByPassphrase,
+        wrappedByRecovery:
+          remoteVault.wrappedByRecovery || account.wrappedByRecovery,
+        vaultCheckCiphertext:
+          remoteVault.vaultCheck?.ciphertext || account.vaultCheckCiphertext,
+        vaultCheckIv: remoteVault.vaultCheck?.iv || account.vaultCheckIv,
+        vaultHeaderDirty: false,
         accessToken: token,
         tokenExpiresAt,
         driveFileId: fileId || undefined,
@@ -654,11 +845,34 @@ export class SyncService {
       return false;
     }
 
-    const { vaultKey, vaultKeyJwk } = await deriveAccountKeys(
-      password,
-      account.user.kdfSalt,
-      account.user.kdfIterations
-    );
+    let vaultKey: CryptoKey;
+    let vaultKeyJwk: JsonWebKey;
+
+    if (account.wrappedByPassphrase) {
+      try {
+        const passKek = await derivePassphraseWrapKey(
+          password,
+          account.user.kdfSalt,
+          account.user.kdfIterations
+        );
+        const unwrapped = await unwrapVaultKeyJwk(
+          passKek,
+          account.wrappedByPassphrase
+        );
+        vaultKey = unwrapped.vaultKey;
+        vaultKeyJwk = unwrapped.vaultKeyJwk;
+      } catch {
+        return false;
+      }
+    } else {
+      const derived = await deriveAccountKeys(
+        password,
+        account.user.kdfSalt,
+        account.user.kdfIterations
+      );
+      vaultKey = derived.vaultKey;
+      vaultKeyJwk = derived.vaultKeyJwk;
+    }
 
     if (account.vaultCheckCiphertext && account.vaultCheckIv) {
       try {
@@ -681,43 +895,395 @@ export class SyncService {
     return true;
   }
 
+  static async unlockAndResetWithRecoveryKey(params: {
+    recoveryKey: string;
+    newPassphrase: string;
+  }): Promise<{ unlocked: boolean; syncedToDrive: boolean; error?: string }> {
+    if (!params.newPassphrase || params.newPassphrase.length < 8) {
+      return {
+        unlocked: false,
+        syncedToDrive: false,
+        error: "New Vault Passphrase must be at least 8 characters.",
+      };
+    }
+    const account = await getAccountSession();
+    if (!account || !account.wrappedByRecovery || !account.recoverySalt) {
+      return {
+        unlocked: false,
+        syncedToDrive: false,
+        error: "No Recovery Key is configured for this vault.",
+      };
+    }
+
+    let vaultKey: CryptoKey;
+    let vaultKeyJwk: JsonWebKey;
+    try {
+      const recKek = await deriveRecoveryWrapKey(
+        params.recoveryKey,
+        account.recoverySalt,
+        account.user.kdfIterations
+      );
+      const unwrapped = await unwrapVaultKeyJwk(
+        recKek,
+        account.wrappedByRecovery
+      );
+      vaultKey = unwrapped.vaultKey;
+      vaultKeyJwk = unwrapped.vaultKeyJwk;
+    } catch {
+      return {
+        unlocked: false,
+        syncedToDrive: false,
+        error: "Recovery Key is invalid.",
+      };
+    }
+
+    if (account.vaultCheckCiphertext && account.vaultCheckIv) {
+      try {
+        const check = await decryptVaultPayload<{ check: string }>(
+          vaultKey,
+          account.vaultCheckCiphertext,
+          account.vaultCheckIv
+        );
+        if (check.check !== "myauth-vault-ok") {
+          return {
+            unlocked: false,
+            syncedToDrive: false,
+            error: "Recovery Key verification failed.",
+          };
+        }
+      } catch {
+        return {
+          unlocked: false,
+          syncedToDrive: false,
+          error: "Recovery Key verification failed.",
+        };
+      }
+    }
+
+    const nextSalt = generateSaltBase64(16);
+    const passKek = await derivePassphraseWrapKey(
+      params.newPassphrase,
+      nextSalt,
+      account.user.kdfIterations
+    );
+    const nextWrappedByPassphrase = await wrapVaultKeyJwk(
+      passKek,
+      vaultKeyJwk
+    );
+
+    account.user.kdfSalt = nextSalt;
+    account.wrappedByPassphrase = nextWrappedByPassphrase;
+    account.locked = false;
+    account.vaultHeaderDirty = true;
+    await saveAccountSession(account);
+    await storeActiveVaultKeyJwk(vaultKeyJwk, true);
+
+    let syncedToDrive = false;
+    if (!account.sessionExpired) {
+      const outcome = await this.syncNow();
+      syncedToDrive = outcome.synced;
+    }
+    this.notifyVaultUpdated();
+    return { unlocked: true, syncedToDrive };
+  }
+
+  static async changeAccountVaultPassphrase(params: {
+    currentPassphrase: string;
+    newPassphrase: string;
+  }): Promise<{ synced: boolean; recoveryKey?: string }> {
+    if (!params.newPassphrase || params.newPassphrase.length < 8) {
+      throw new Error(
+        "New Vault Passphrase must be at least 8 characters."
+      );
+    }
+
+    const account = await getAccountSession();
+    const activeKey = await getActiveVaultKey();
+    const activeJwk = await getActiveVaultKeyJwk();
+    if (!account || account.locked || !activeKey || !activeJwk) {
+      throw new Error("Unlock your vault before changing the passphrase.");
+    }
+
+    // Verify current passphrase
+    let currentVerifiedKey: CryptoKey;
+    if (account.wrappedByPassphrase) {
+      try {
+        const curPassKek = await derivePassphraseWrapKey(
+          params.currentPassphrase,
+          account.user.kdfSalt,
+          account.user.kdfIterations
+        );
+        const unwrapped = await unwrapVaultKeyJwk(
+          curPassKek,
+          account.wrappedByPassphrase
+        );
+        currentVerifiedKey = unwrapped.vaultKey;
+      } catch {
+        throw new Error("Current Vault Passphrase is incorrect.");
+      }
+    } else {
+      const derived = await deriveAccountKeys(
+        params.currentPassphrase,
+        account.user.kdfSalt,
+        account.user.kdfIterations
+      );
+      currentVerifiedKey = derived.vaultKey;
+    }
+
+    if (account.vaultCheckCiphertext && account.vaultCheckIv) {
+      try {
+        const check = await decryptVaultPayload<{ check: string }>(
+          currentVerifiedKey,
+          account.vaultCheckCiphertext,
+          account.vaultCheckIv
+        );
+        if (check.check !== "myauth-vault-ok") {
+          throw new Error("Current Vault Passphrase is incorrect.");
+        }
+      } catch {
+        throw new Error("Current Vault Passphrase is incorrect.");
+      }
+    }
+
+    if (account.wrappedByPassphrase && account.wrappedByRecovery) {
+      // Wrapped-key vault: simply re-wrap existing master key with new passphrase (Recovery Key stays valid!)
+      const nextSalt = generateSaltBase64(16);
+      const nextPassKek = await derivePassphraseWrapKey(
+        params.newPassphrase,
+        nextSalt,
+        account.user.kdfIterations
+      );
+      account.user.kdfSalt = nextSalt;
+      account.wrappedByPassphrase = await wrapVaultKeyJwk(
+        nextPassKek,
+        activeJwk
+      );
+      account.vaultHeaderDirty = true;
+      await saveAccountSession(account);
+
+      const outcome = account.sessionExpired
+        ? { synced: false }
+        : await this.syncNow();
+      this.notifyVaultUpdated();
+      return { synced: outcome.synced };
+    }
+
+    // Legacy v1 vault upgrade: generate new master key + recovery key & re-encrypt entries
+    const entries = await EntryStorage.get();
+    const nextSalt = generateSaltBase64(16);
+    const nextRecoverySalt = generateSaltBase64(16);
+    const newRecoveryKey = generateRecoveryKey();
+    const master = await generateMasterVaultKey();
+
+    const nextPassKek = await derivePassphraseWrapKey(
+      params.newPassphrase,
+      nextSalt,
+      account.user.kdfIterations
+    );
+    const nextRecKek = await deriveRecoveryWrapKey(
+      newRecoveryKey,
+      nextRecoverySalt,
+      account.user.kdfIterations
+    );
+
+    const nextWrappedByPass = await wrapVaultKeyJwk(
+      nextPassKek,
+      master.vaultKeyJwk
+    );
+    const nextWrappedByRec = await wrapVaultKeyJwk(
+      nextRecKek,
+      master.vaultKeyJwk
+    );
+    const vaultCheck = await encryptVaultPayload(master.vaultKey, {
+      check: "myauth-vault-ok",
+      userId: account.user.id,
+    });
+
+    const meta = await getSyncMeta();
+    const now = Date.now();
+    const encryptedEntries: Array<{
+      entry: OTPEntry;
+      ciphertext: string;
+      iv: string;
+      updatedAt: number;
+    }> = [];
+
+    for (const entry of entries) {
+      if (!entry.secret) continue;
+      const enc = await encryptVaultPayload(
+        master.vaultKey,
+        EntryStorage.serializeRawPayload(entry)
+      );
+      encryptedEntries.push({
+        entry,
+        ciphertext: enc.ciphertext,
+        iv: enc.iv,
+        updatedAt: now + entry.index,
+      });
+      meta[entry.hash] = {
+        updatedAt: now + entry.index,
+        dirty: true,
+        deleted: false,
+        deletedAt: null,
+      };
+    }
+
+    await EntryStorage.replaceAllWithVaultEntries(encryptedEntries);
+    await saveSyncMeta(meta);
+
+    account.user.kdfSalt = nextSalt;
+    account.recoverySalt = nextRecoverySalt;
+    account.wrappedByPassphrase = nextWrappedByPass;
+    account.wrappedByRecovery = nextWrappedByRec;
+    account.vaultCheckCiphertext = vaultCheck.ciphertext;
+    account.vaultCheckIv = vaultCheck.iv;
+    account.vaultHeaderDirty = true;
+    await saveAccountSession(account);
+    await storeActiveVaultKeyJwk(master.vaultKeyJwk, true);
+
+    const outcome = account.sessionExpired
+      ? { synced: false }
+      : await this.syncNow();
+    this.notifyVaultUpdated();
+    return { synced: outcome.synced, recoveryKey: newRecoveryKey };
+  }
+
+  static async regenerateRecoveryKey(): Promise<{
+    recoveryKey: string;
+    synced: boolean;
+  }> {
+    const account = await getAccountSession();
+    const activeJwk = await getActiveVaultKeyJwk();
+    if (!account || account.locked || !activeJwk) {
+      throw new Error("Unlock your vault before regenerating a Recovery Key.");
+    }
+    if (!account.wrappedByPassphrase) {
+      throw new Error(
+        "Use Change Passphrase once to upgrade this legacy vault before generating a Recovery Key."
+      );
+    }
+
+    const nextRecoverySalt = generateSaltBase64(16);
+    const nextRecoveryKey = generateRecoveryKey();
+    const nextRecKek = await deriveRecoveryWrapKey(
+      nextRecoveryKey,
+      nextRecoverySalt,
+      account.user.kdfIterations
+    );
+    account.recoverySalt = nextRecoverySalt;
+    account.wrappedByRecovery = await wrapVaultKeyJwk(nextRecKek, activeJwk);
+    account.vaultHeaderDirty = true;
+    await saveAccountSession(account);
+
+    const outcome = account.sessionExpired
+      ? { synced: false }
+      : await this.syncNow();
+    this.notifyVaultUpdated();
+    return { recoveryKey: nextRecoveryKey, synced: outcome.synced };
+  }
+
   static async getPendingCount(): Promise<number> {
     const meta = await getSyncMeta();
     return Object.values(meta).filter((item) => item.dirty).length;
   }
 
-  static async logout(
-    options: { forceWipe?: boolean } = {}
-  ): Promise<{ wiped: boolean; hasUnsynced: boolean; error?: string }> {
+  static async logout(options: LogoutOptions = {}): Promise<LogoutResult> {
     const account = await getAccountSession();
+    const keepLocalCopies = Boolean(options.keepLocalCopies);
+    const force = Boolean(options.forceWipe || options.forceDisconnect);
+
     if (!account) {
+      if (keepLocalCopies) {
+        const localEntries = await EntryStorage.get();
+        return {
+          disconnected: true,
+          wiped: false,
+          keptLocalCount: localEntries.length,
+          hasUnsynced: false,
+        };
+      }
       await this.wipeAllLocalSecrets();
-      return { wiped: true, hasUnsynced: false };
+      return {
+        disconnected: true,
+        wiped: true,
+        keptLocalCount: 0,
+        hasUnsynced: false,
+      };
+    }
+
+    if (keepLocalCopies) {
+      const vaultKey = await getActiveVaultKey();
+      if (account.locked || !vaultKey) {
+        return {
+          disconnected: false,
+          wiped: false,
+          keptLocalCount: 0,
+          hasUnsynced: false,
+          error:
+            "Unlock your vault before disconnecting so local copies can be preserved.",
+        };
+      }
     }
 
     const pendingBefore = await this.getPendingCount();
     if (pendingBefore > 0 && !account.locked && !account.sessionExpired) {
       const outcome = await this.syncNow();
       const pendingAfter = await this.getPendingCount();
-      if (pendingAfter > 0 && !options.forceWipe) {
+      if (pendingAfter > 0 && !force) {
         return {
+          disconnected: false,
           wiped: false,
+          keptLocalCount: 0,
           hasUnsynced: true,
           error: outcome.error,
         };
       }
-    } else if (pendingBefore > 0 && !options.forceWipe) {
+    } else if (pendingBefore > 0 && !force) {
       return {
+        disconnected: false,
         wiped: false,
+        keptLocalCount: 0,
         hasUnsynced: true,
         error: "Pending changes have not been synced.",
+      };
+    }
+
+    if (keepLocalCopies) {
+      const entries = await EntryStorage.get();
+      if (
+        entries.some((e) => !e.secret && e.keyId === ACCOUNT_VAULT_KEY_ID)
+      ) {
+        return {
+          disconnected: false,
+          wiped: false,
+          keptLocalCount: 0,
+          hasUnsynced: false,
+          error:
+            "Some vault entries could not be decrypted. Unlock your vault before keeping local copies.",
+        };
+      }
+
+      await GoogleDriveSync.revokeToken(account.accessToken);
+      await EntryStorage.replaceAllWithLocalEntries(entries);
+      await clearAccountSession({ keepUsageStats: true });
+      this.notifyVaultUpdated();
+      return {
+        disconnected: true,
+        wiped: false,
+        keptLocalCount: entries.length,
+        hasUnsynced: false,
       };
     }
 
     await GoogleDriveSync.revokeToken(account.accessToken);
     await this.wipeAllLocalSecrets();
     this.notifyVaultUpdated();
-    return { wiped: true, hasUnsynced: false };
+    return {
+      disconnected: true,
+      wiped: true,
+      keptLocalCount: 0,
+      hasUnsynced: false,
+    };
   }
 
   static async wipeAllLocalSecrets(): Promise<void> {

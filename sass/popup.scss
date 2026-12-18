@@ -900,6 +900,13 @@ svg {
 }
 
 // Reusable Page Helpers
+.ma-account-page,
+.ma-stack,
+.ma-stack-sm {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .ma-stack {
   display: flex;
   flex-direction: column;
@@ -922,6 +929,8 @@ svg {
 }
 
 .ma-card-panel {
+  min-width: 0;
+  max-width: 100%;
   padding: 14px;
   border-radius: 12px;
   background: var(--bg-surface);
@@ -941,6 +950,10 @@ svg {
   font-size: 12.5px;
   line-height: 1.45;
   color: var(--text-secondary);
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .ma-info-note {
@@ -950,6 +963,10 @@ svg {
   color: var(--accent-ink);
   font-size: 12px;
   line-height: 1.45;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .ma-alert {
@@ -957,6 +974,39 @@ svg {
   border-radius: 10px;
   font-size: 12.5px;
   line-height: 1.45;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+
+  &.ma-alert-dismissible {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .ma-alert-text {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  .ma-alert-close {
+    flex-shrink: 0;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font-size: 16px;
+    line-height: 1;
+    padding: 0 2px;
+    cursor: pointer;
+    opacity: 0.75;
+
+    &:hover {
+      opacity: 1;
+    }
+  }
 
   &.ma-alert-warning {
     background: var(--warning-soft);
@@ -1224,6 +1274,70 @@ svg {
   color: var(--danger);
   font-size: 12px;
   font-weight: 500;
+  min-height: 17px;
+  line-height: 17px;
+  overflow-wrap: anywhere;
+
+  &.is-hidden {
+    visibility: hidden;
+  }
+}
+
+.ma-recovery-code {
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  border: 1px dashed var(--border-strong);
+  font-family: "Roboto Mono", "Droid Sans Mono", Consolas, ui-monospace, monospace;
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-align: center;
+  color: var(--text-primary);
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+
+.ma-link-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ma-text-link {
+  border: none;
+  background: transparent;
+  padding: 2px 0;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--accent-ink);
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &.is-danger {
+    color: var(--danger);
+  }
+}
+
+.ma-check-inline {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--text-primary);
+  cursor: pointer;
+
+  input {
+    margin-top: 2px;
+    flex-shrink: 0;
+  }
 }
 
 .badInput .ma-input {
@@ -1388,17 +1502,36 @@ svg {
   z-index: 1000;
 }
 
+.ma-dialog-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 8px;
+}
+
 .ma-dialog-body {
   font-size: 13.5px;
   line-height: 1.5;
   color: var(--text-primary);
   margin-bottom: 16px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .ma-dialog-actions {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+}
+
+.ma-dialog-actions-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  > * {
+    width: 100%;
+  }
 }
 
 #qr {

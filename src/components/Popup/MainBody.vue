@@ -199,6 +199,23 @@ export default Vue.extend({
         this.selectedFolder = "ALL";
       }
     },
+    availableFolders(folders: string[]) {
+      if (
+        this.selectedFolder !== "ALL" &&
+        this.selectedFolder !== "RECENT" &&
+        !folders.includes(this.selectedFolder)
+      ) {
+        this.selectedFolder = "ALL";
+      }
+    },
+    hasRecentEntries(hasRecent: boolean) {
+      if (!hasRecent && this.selectedFolder === "RECENT") {
+        this.selectedFolder = "ALL";
+      }
+    },
+    "entries.length"() {
+      void this.refreshUsageStats();
+    },
   },
   methods: {
     async refreshUsageStats() {
@@ -322,6 +339,7 @@ export default Vue.extend({
           to: dropIndex,
         });
         await EntryStorage.set(this.$store.state.accounts.entries);
+        await this.$store.dispatch("accounts/refreshExports");
         void this.$store.dispatch("sync/autoSyncIfEnabled");
       }
     );

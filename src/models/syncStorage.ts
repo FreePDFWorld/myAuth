@@ -4,6 +4,7 @@ export const MYAUTH_ACCOUNT_KEY = "myauthAccount";
 export const MYAUTH_SESSION_VAULT_KEY = "myauthSessionVaultKey";
 export const MYAUTH_SYNC_META_KEY = "myauthSyncMeta";
 export const MYAUTH_USAGE_STATS_KEY = "myauthUsageStats";
+export const MYAUTH_LOCAL_RECOVERY_KEY = "myauthLocalRecovery";
 export const SESSION_VAULT_JWK_KEY = "cachedVaultKeyJwk";
 
 export const RESERVED_STORAGE_KEYS = new Set<string>([
@@ -14,6 +15,8 @@ export const RESERVED_STORAGE_KEYS = new Set<string>([
   MYAUTH_SESSION_VAULT_KEY,
   MYAUTH_SYNC_META_KEY,
   MYAUTH_USAGE_STATS_KEY,
+  MYAUTH_LOCAL_RECOVERY_KEY,
+  "myauthPendingRecoveryKit",
 ]);
 
 export type SyncProviderType = "google_drive";
@@ -28,6 +31,18 @@ export type SyncStatus =
   | "session_expired"
   | "locked";
 
+export interface WrappedKeyBlob {
+  ciphertext: string;
+  iv: string;
+}
+
+export interface LocalRecoveryData {
+  keyId: string;
+  salt: string;
+  iterations: number;
+  wrapped: WrappedKeyBlob;
+}
+
 export interface AccountSessionData {
   provider: SyncProviderType;
   authMethod?: GoogleAuthMethod;
@@ -41,6 +56,10 @@ export interface AccountSessionData {
   locked?: boolean;
   vaultCheckCiphertext?: string;
   vaultCheckIv?: string;
+  recoverySalt?: string;
+  wrappedByPassphrase?: WrappedKeyBlob;
+  wrappedByRecovery?: WrappedKeyBlob;
+  vaultHeaderDirty?: boolean;
   lastError?: string;
 }
 
@@ -75,13 +94,18 @@ export async function saveAccountSession(
   await chrome.storage.local.set({ [MYAUTH_ACCOUNT_KEY]: account });
 }
 
-export async function clearAccountSession(): Promise<void> {
-  await chrome.storage.local.remove([
+export async function clearAccountSession(
+  options: { keepUsageStats?: boolean } = {}
+): Promise<void> {
+  const localKeys = [
     MYAUTH_ACCOUNT_KEY,
     MYAUTH_SESSION_VAULT_KEY,
     MYAUTH_SYNC_META_KEY,
-    MYAUTH_USAGE_STATS_KEY,
-  ]);
+  ];
+  if (!options.keepUsageStats) {
+    localKeys.push(MYAUTH_USAGE_STATS_KEY);
+  }
+  await chrome.storage.local.remove(localKeys);
   if (chrome.storage.session) {
     await chrome.storage.session.remove([
       SESSION_VAULT_JWK_KEY,
@@ -91,7 +115,7 @@ export async function clearAccountSession(): Promise<void> {
   }
 }
 
-export async function getActiveVaultKey(): Promise<CryptoKey | null> {
+export async function getActiveVaultKeyJwk(): Promise<JsonWebKey | null> {
   const account = await getAccountSession();
   if (!account || account.locked) {
     return null;
@@ -112,6 +136,11 @@ export async function getActiveVaultKey(): Promise<CryptoKey | null> {
     }
   }
 
+  return jwk || null;
+}
+
+export async function getActiveVaultKey(): Promise<CryptoKey | null> {
+  const jwk = await getActiveVaultKeyJwk();
   if (!jwk) {
     return null;
   }
@@ -121,6 +150,27 @@ export async function getActiveVaultKey(): Promise<CryptoKey | null> {
   } catch {
     return null;
   }
+}
+
+export async function getLocalRecoveryData(): Promise<LocalRecoveryData | null> {
+  const data = await chrome.storage.local.get(MYAUTH_LOCAL_RECOVERY_KEY);
+  const rec = data?.[MYAUTH_LOCAL_RECOVERY_KEY] as
+    | LocalRecoveryData
+    | undefined;
+  if (!rec || !rec.wrapped?.ciphertext || !rec.salt) {
+    return null;
+  }
+  return rec;
+}
+
+export async function saveLocalRecoveryData(
+  rec: LocalRecoveryData
+): Promise<void> {
+  await chrome.storage.local.set({ [MYAUTH_LOCAL_RECOVERY_KEY]: rec });
+}
+
+export async function clearLocalRecoveryData(): Promise<void> {
+  await chrome.storage.local.remove(MYAUTH_LOCAL_RECOVERY_KEY);
 }
 
 export async function storeActiveVaultKeyJwk(

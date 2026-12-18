@@ -1,8 +1,8 @@
 import { ActionContext } from "vuex";
 import { GoogleDriveSync } from "../models/googleDriveSync";
-import { buildRecoveryKitHtml } from "../models/recoveryKit";
+import { RECOVERY_KIT_STORAGE_KEY } from "../models/recoveryKit";
 import { BrowserStorage } from "../models/storage";
-import { SyncService } from "../models/sync";
+import { LogoutOptions, SyncService } from "../models/sync";
 import {
   SyncStatus,
   getAccountSession,
@@ -41,7 +41,11 @@ export class Sync implements Module {
         },
         loginWithGoogleDrive: async (
           ctx: ActionContext<SyncState, object>,
-          payload: { vaultPassphrase: string }
+          payload: {
+            vaultPassphrase: string;
+            recoveryKey?: string;
+            replaceExistingCloudVault?: boolean;
+          }
         ) => {
           ctx.commit("setState", { syncStatus: "syncing", errorMessage: "" });
           try {
@@ -49,15 +53,18 @@ export class Sync implements Module {
               ctx.rootState as { accounts?: AccountsState }
             ).accounts?.entries as OTPEntryInterface[] | undefined;
 
-            const { outcome } = await SyncService.loginWithGoogleDrive({
-              vaultPassphrase: payload.vaultPassphrase,
-              localEntries: localEntries as never,
-            });
+            const { outcome, recoveryKey } =
+              await SyncService.loginWithGoogleDrive({
+                vaultPassphrase: payload.vaultPassphrase,
+                recoveryKey: payload.recoveryKey,
+                replaceExistingCloudVault: payload.replaceExistingCloudVault,
+                localEntries: localEntries as never,
+              });
             const next = await this.buildState();
             ctx.commit("setState", next);
             await ctx.dispatch("accounts/updateEntries", null, { root: true });
             ctx.commit("advisor/updateInsight", null, { root: true });
-            return outcome;
+            return { ...outcome, recoveryKey };
           } catch (error) {
             const message =
               error instanceof Error ? error.message : String(error);
@@ -65,6 +72,23 @@ export class Sync implements Module {
             ctx.commit("setState", { ...next, errorMessage: message });
             throw error;
           }
+        },
+        changeVaultPassphrase: async (
+          ctx: ActionContext<SyncState, object>,
+          payload: { currentPassphrase: string; newPassphrase: string }
+        ) => {
+          const res = await SyncService.changeAccountVaultPassphrase(payload);
+          const next = await this.buildState();
+          ctx.commit("setState", next);
+          return res;
+        },
+        regenerateRecoveryKey: async (
+          ctx: ActionContext<SyncState, object>
+        ) => {
+          const res = await SyncService.regenerateRecoveryKey();
+          const next = await this.buildState();
+          ctx.commit("setState", next);
+          return res;
         },
         reauthorizeGoogleDrive: async (
           ctx: ActionContext<SyncState, object>
@@ -82,6 +106,7 @@ export class Sync implements Module {
               await ctx.dispatch("accounts/updateEntries", null, {
                 root: true,
               });
+              ctx.commit("advisor/updateInsight", null, { root: true });
             }
             return outcome;
           } catch (error) {
@@ -106,6 +131,7 @@ export class Sync implements Module {
           });
           if (outcome.restoredCount > 0 || outcome.pushedCount > 0) {
             await ctx.dispatch("accounts/updateEntries", null, { root: true });
+            ctx.commit("advisor/updateInsight", null, { root: true });
           }
           return outcome;
         },
@@ -117,7 +143,10 @@ export class Sync implements Module {
           }
           return ctx.dispatch("syncNow");
         },
-        openRecoveryKit: async (ctx: ActionContext<SyncState, object>) => {
+        openRecoveryKit: async (
+          ctx: ActionContext<SyncState, object>,
+          options: { recoveryKey?: string } = {}
+        ) => {
           const account = await getAccountSession();
           if (!account) {
             return false;
@@ -126,14 +155,29 @@ export class Sync implements Module {
           const entryCount =
             (ctx.rootState as { accounts?: AccountsState }).accounts?.entries
               ?.length || 0;
-          const html = buildRecoveryKitHtml({
+          const payload = {
             account,
             entryCount,
             encryptedSnapshotJson: JSON.stringify(rawVault, null, 2),
-          });
-          const blob = new Blob([html], { type: "text/html;charset=utf-8" });
-          const url = URL.createObjectURL(blob);
-          window.open(url, "_blank");
+            recoveryKey: options?.recoveryKey || undefined,
+          };
+          if (chrome.storage?.session) {
+            await chrome.storage.session.set({
+              [RECOVERY_KIT_STORAGE_KEY]: payload,
+            });
+          } else {
+            await chrome.storage.local.set({
+              [RECOVERY_KIT_STORAGE_KEY]: payload,
+            });
+          }
+          const recoveryUrl = chrome.runtime?.getURL
+            ? chrome.runtime.getURL("view/recovery.html")
+            : "recovery.html";
+          if (chrome.tabs?.create) {
+            chrome.tabs.create({ url: recoveryUrl });
+          } else {
+            window.open(recoveryUrl, "_blank");
+          }
           return true;
         },
         lockVault: async (ctx: ActionContext<SyncState, object>) => {
@@ -144,13 +188,19 @@ export class Sync implements Module {
         },
         logout: async (
           ctx: ActionContext<SyncState, object>,
-          options: { forceWipe?: boolean } = {}
+          options: LogoutOptions = {}
         ) => {
           const result = await SyncService.logout(options);
-          if (result.wiped) {
-            await ctx.dispatch("accounts/resetLocalVault", null, {
-              root: true,
-            });
+          if (result.disconnected) {
+            if (result.wiped) {
+              await ctx.dispatch("accounts/resetLocalVault", null, {
+                root: true,
+              });
+            } else {
+              await ctx.dispatch("accounts/updateEntries", null, {
+                root: true,
+              });
+            }
             const next = await this.buildState();
             ctx.commit("setState", next);
             ctx.commit("advisor/updateInsight", null, { root: true });
@@ -186,6 +236,8 @@ export class Sync implements Module {
         lastSyncAt: 0,
         lastSyncRevision: 0,
         pendingCount: 0,
+        hasRecoveryKey: false,
+        vaultHeaderDirty: false,
         errorMessage: "",
       };
     }
@@ -218,6 +270,10 @@ export class Sync implements Module {
       lastSyncAt: account.lastSyncAt,
       lastSyncRevision: account.lastSyncRevision,
       pendingCount,
+      hasRecoveryKey: Boolean(
+        account.wrappedByRecovery && account.recoverySalt
+      ),
+      vaultHeaderDirty: Boolean(account.vaultHeaderDirty),
       errorMessage: account.lastError || "",
     };
   }
