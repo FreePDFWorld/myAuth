@@ -2,45 +2,42 @@ name: Release
 
 on:
   push:
-    tags: 
-      - 'v*'
+    tags:
+      - "v*"
+  workflow_dispatch:
 
 jobs:
   release:
+    name: Build & Publish Release
     runs-on: ubuntu-latest
-    name: Publish release build
-    
+    permissions:
+      contents: write
+
     steps:
-      - uses: actions/checkout@v2
-      
-      - name: Setup Node.js environment
-        uses: actions/setup-node@v2.1.2
-      
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
       - name: Install dependencies
         run: npm ci
-      
-      - name: Build
-        run: bash scripts/release.sh
-        env:
-          CREDS_FILE_PASSWORD: ${{ secrets.CREDS_FILE_PASSWORD }}
-      
-      - name: Create a release
-        id: create_release
-        uses: actions/create-release@v1.1.4
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Lint & test
+        run: |
+          npm run lint
+          npx tsc --noEmit
+          npm run test:unit
+
+      - name: Build Chrome & Edge release archives
+        run: npm run build:release
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref }}
-          release_name: Release ${{ github.ref }}
-          draft: false
-          prerelease: false
-      - name: Upload Release Asset
-        id: upload-release-asset 
-        uses: actions/upload-release-asset@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          upload_url: ${{ steps.create_release.outputs.upload_url }}
-          asset_path: ./release.tar.gz
-          asset_name: release.tar.gz
-          asset_content_type: application/gzip
+          files: release/*.zip
+          generate_release_notes: true
