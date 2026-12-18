@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <aside class="ma-drawer">
     <header class="header ma-header">
       <button type="button" class="icon ma-icon-btn" id="i-close" v-on:click="hideMenu()" title="Back">
@@ -165,7 +165,7 @@ export default Vue.extend({
       this.$store.commit("style/hideMenu");
     },
     openHelp() {
-      let url = "https://github.com/FreePDFWorld/myAuth/issues";
+      let url = "https://github.com/FreePDFWorld/myAuth-Authenticator/issues";
 
       const feedbackURL = this.$store.state.menu.feedbackURL;
       if (typeof feedbackURL === "string" && feedbackURL) {

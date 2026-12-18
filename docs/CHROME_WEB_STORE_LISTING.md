@@ -1,4 +1,4 @@
-# Chrome Web Store Submission & Listing Guide
+﻿# Chrome Web Store Submission & Listing Guide
 
 Use this ready-to-paste metadata when publishing **myAuth** (`release/myAuth-chrome-v1.0.0.zip`) in the Chrome Web Store Developer Dashboard so all fields align cleanly with Chrome Web Store Developer Program Policies.
 
@@ -16,9 +16,9 @@ Use this ready-to-paste metadata when publishing **myAuth** (`release/myAuth-chr
 `Productivity` *(or `Privacy & Security`)*
 
 ### Official Homepage & Support URL
-- **Homepage URL:** `https://github.com/FreePDFWorld/myAuth`
-- **Support URL:** `https://github.com/FreePDFWorld/myAuth/issues`
-- **Privacy Policy URL:** `https://github.com/FreePDFWorld/myAuth/blob/main/docs/PRIVACY_POLICY.md` *(or your hosted Privacy Policy page containing `docs/PRIVACY_POLICY.md`)*
+- **Homepage URL:** `https://github.com/FreePDFWorld/myAuth-Authenticator`
+- **Support URL:** `https://github.com/FreePDFWorld/myAuth-Authenticator/issues`
+- **Privacy Policy URL:** `https://github.com/FreePDFWorld/myAuth-Authenticator/blob/main/docs/PRIVACY_POLICY.md` *(or your hosted Privacy Policy page containing `docs/PRIVACY_POLICY.md`)*
 
 ### Store Description
 ```text

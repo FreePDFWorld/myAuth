@@ -1,4 +1,4 @@
-import "mocha";
+﻿import "mocha";
 import * as chai from "chai";
 import { assert } from "chai";
 import * as sinonChai from "sinon-chai";
@@ -90,7 +90,7 @@ describe("MenuPage", () => {
       await clickMenuPageButtonByTitle(wrapper, localVue.prototype.i18n.feedback);
       assert.ok(
         chrome.tabs.create.withArgs({
-          url: "https://github.com/FreePDFWorld/myAuth/issues",
+          url: "https://github.com/FreePDFWorld/myAuth-Authenticator/issues",
         }).calledOnce,
         "Tab create should be called with the myAuth issues URL"
       );
@@ -103,7 +103,7 @@ describe("MenuPage", () => {
       await clickMenuPageButtonByTitle(wrapper, localVue.prototype.i18n.feedback);
       assert.ok(
         chrome.tabs.create.withArgs({
-          url: "https://github.com/FreePDFWorld/myAuth/issues",
+          url: "https://github.com/FreePDFWorld/myAuth-Authenticator/issues",
         }).calledOnce,
         "Tab create should be called with the myAuth issues URL"
       );
@@ -116,7 +116,7 @@ describe("MenuPage", () => {
       await clickMenuPageButtonByTitle(wrapper, localVue.prototype.i18n.feedback);
       assert.ok(
         chrome.tabs.create.withArgs({
-          url: "https://github.com/FreePDFWorld/myAuth/issues",
+          url: "https://github.com/FreePDFWorld/myAuth-Authenticator/issues",
         }).calledOnce,
         "Tab create should be called with the myAuth issues URL"
       );
@@ -127,7 +127,7 @@ describe("MenuPage", () => {
       await clickMenuPageButtonByTitle(wrapper, localVue.prototype.i18n.feedback);
       assert.ok(
         chrome.tabs.create.withArgs({
-          url: "https://github.com/FreePDFWorld/myAuth/issues",
+          url: "https://github.com/FreePDFWorld/myAuth-Authenticator/issues",
         }).called,
         "Tab create should be called with the myAuth issues URL"
       );

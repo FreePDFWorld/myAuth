@@ -1,7 +1,7 @@
-# Privacy Policy for myAuth
+﻿# Privacy Policy for myAuth
 
 **Effective Date:** November 27, 2026  
-**Project Repository:** https://github.com/FreePDFWorld/myAuth
+**Project Repository:** https://github.com/FreePDFWorld/myAuth-Authenticator
 
 myAuth is an open-source, local-first two-factor authentication (2FA) browser extension. We do not operate tracking servers, collect telemetry, display advertisements, or sell user data.
 
@@ -36,4 +36,4 @@ myAuth's use and transfer to any other app of information received from Google A
 myAuth does **not** load or execute any remotely hosted JavaScript or WebAssembly. All cryptography, QR decoders, backup importers, and UI assets are bundled locally within the extension package.
 
 ## 6. Contact & Support
-For privacy questions or security reports, open an issue or review the source code at https://github.com/FreePDFWorld/myAuth.
+For privacy questions or security reports, open an issue or review the source code at https://github.com/FreePDFWorld/myAuth-Authenticator.
