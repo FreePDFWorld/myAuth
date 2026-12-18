@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Privacy Policy | myAuth Authenticator</title>
+    <meta
+      name="description"
+      content="Privacy Policy for myAuth Authenticator: local-first 2FA storage, zero-knowledge Google Drive AppData encryption, and browser permissions."
+    />
+    <link rel="icon" type="image/png" href="./icon.png" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
+    <header class="site-header">
+      <div class="container nav-bar">
+        <a class="brand-link" href="./">
+          <img src="./icon.png" alt="" width="32" height="32" />
+          <span>myAuth Authenticator</span>
+        </a>
+        <nav aria-label="Primary">
+          <ul class="nav-links">
+            <li><a href="./">Overview</a></li>
+            <li><a href="./privacy.html" aria-current="page">Privacy Policy</a></li>
+            <li>
+              <a href="https://github.com/FreePDFWorld/myAuth-Authenticator"
+                >GitHub</a
+              >
+            </li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main-content" tabindex="-1">
+      <article class="container prose">
+        <h1>Privacy Policy for myAuth Authenticator</h1>
+        <p class="meta-line">
+          Effective Date: November 27, 2026 · Repository:
+          <a href="https://github.com/FreePDFWorld/myAuth-Authenticator"
+            >FreePDFWorld/myAuth-Authenticator</a
+          >
+        </p>
+
+        <p>
+          myAuth is an open-source, local-first two-factor authentication (2FA)
+          browser extension. We do not operate tracking servers, collect
+          telemetry, display advertisements, or sell user data.
+        </p>
+
+        <h2>1. Local-First Data Storage</h2>
+        <ul>
+          <li>
+            When you use myAuth without signing into Google, all OTP secrets,
+            labels, folders, and preferences are stored strictly inside your
+            browser's local extension storage (<code>chrome.storage.local</code> /
+            <code>chrome.storage.session</code>).
+          </li>
+          <li>
+            Secrets never leave your device in plaintext, and no external API
+            requests are made during local OTP generation, QR image import, or
+            encrypted backup decryption.
+          </li>
+        </ul>
+
+        <h2>2. Optional Google Drive Zero-Trust Cloud Sync</h2>
+        <ul>
+          <li>
+            If you choose to enable Google Drive Sync, myAuth uses Chrome /
+            Chromium Identity APIs (<code>chrome.identity</code>) with the
+            narrowest scopes required:
+            <code>https://www.googleapis.com/auth/drive.appdata</code> (hidden
+            app folder only; myAuth cannot read or list your other Drive files),
+            <code>userinfo.email</code>, and <code>userinfo.profile</code>
+            (displayed inside the extension UI).
+          </li>
+          <li>
+            <strong>Zero-Knowledge Encryption:</strong> Before uploading to
+            <code>drive.appdata</code>, every OTP secret and metadata payload is
+            encrypted client-side on your device using
+            <strong>AES-256-GCM</strong> with a key derived from your Vault
+            Encryption Passphrase via
+            <strong>PBKDF2-SHA256 (310,000 iterations)</strong> and
+            <strong>HKDF-SHA256</strong>. Neither Google nor myAuth can decrypt
+            your vault without your passphrase or Recovery Key.
+          </li>
+          <li>
+            <strong>Disconnect &amp; Local Choice:</strong> Clicking
+            <strong>Disconnect Google Drive Sync</strong> revokes the active
+            Google OAuth token and lets you choose whether to keep local copies
+            of your OTP accounts or wipe all local secrets, vault keys, and sync
+            metadata.
+          </li>
+        </ul>
+
+        <h2>3. Google API Services User Data Policy (Limited Use)</h2>
+        <p>
+          myAuth's use and transfer to any other app of information received
+          from Google APIs strictly adheres to the
+          <a href="https://developers.google.com/terms/api-data-user-data-policy"
+            >Google API Services User Data Policy</a
+          >, including the Limited Use requirements. Google user data is used
+          solely to synchronize your encrypted OTP vault across your own
+          browsers and is never sold, rented, or shared with third parties.
+        </p>
+
+        <h2>4. Browser Permissions Used</h2>
+        <ul>
+          <li>
+            <code>storage</code>: Persists local/encrypted OTP vault data and
+            preferences.
+          </li>
+          <li>
+            <code>activeTab</code> / optional <code>&lt;all_urls&gt;</code>:
+            Captures only the user-selected screen region during QR scanning
+            (processed locally in memory) and matches the active domain to show
+            relevant 2FA codes.
+          </li>
+          <li>
+            <code>scripting</code>: Injects the temporary QR selection overlay
+            or user-enabled inline 2FA autofill badge.
+          </li>
+          <li>
+            <code>sidePanel</code>: Docks myAuth inside the browser's persistent
+            Side Panel.
+          </li>
+          <li>
+            <code>alarms</code>: Triggers periodic background sync checks (when
+            signed in) and auto-lock timeouts.
+          </li>
+          <li>
+            <code>identity</code> + Google API hosts: Authenticates your Google
+            account and communicates directly with Google Drive AppData / OAuth
+            endpoints when sync is enabled.
+          </li>
+          <li>
+            Optional permissions (<code>clipboardWrite</code>,
+            <code>contextMenus</code>, <code>https://www.google.com/</code>,
+            host permissions): Granted only when enabled for clipboard copy,
+            context menu, clock-skew sync, or inline 2FA autofill.
+          </li>
+        </ul>
+
+        <h2>5. Remotely Hosted Code</h2>
+        <p>
+          myAuth does not load or execute any remotely hosted JavaScript or
+          WebAssembly. All cryptography, QR decoders, backup importers, and UI
+          assets are bundled locally within the extension package.
+        </p>
+
+        <h2>6. Contact &amp; Support</h2>
+        <p>
+          For privacy questions or security reports, open an issue or review the
+          source code at
+          <a href="https://github.com/FreePDFWorld/myAuth-Authenticator"
+            >https://github.com/FreePDFWorld/myAuth-Authenticator</a
+          >.
+        </p>
+      </article>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span>myAuth Authenticator by FreePDFWorld · MIT License</span>
+        <div class="footer-links">
+          <a href="./">Home</a>
+          <a href="https://github.com/FreePDFWorld/myAuth-Authenticator/issues"
+            >Support &amp; Issues</a
+          >
+          <a href="https://github.com/FreePDFWorld/myAuth-Authenticator"
+            >Source Code</a
+          >
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

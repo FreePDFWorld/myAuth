@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>myAuth Authenticator — Local-First 2FA Browser Extension</title>
+    <meta
+      name="description"
+      content="Open-source two-factor authenticator (2FA) extension for Chrome and Edge with local-first privacy, QR scanning, Android backup import, and zero-knowledge Google Drive sync."
+    />
+    <link rel="icon" type="image/png" href="./icon.png" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
+    <header class="site-header">
+      <div class="container nav-bar">
+        <a class="brand-link" href="./">
+          <img src="./icon.png" alt="" width="32" height="32" />
+          <span>myAuth Authenticator</span>
+        </a>
+        <nav aria-label="Primary">
+          <ul class="nav-links">
+            <li><a href="./" aria-current="page">Overview</a></li>
+            <li><a href="#features">Features</a></li>
+            <li><a href="#security">Security</a></li>
+            <li><a href="./privacy.html">Privacy Policy</a></li>
+            <li>
+              <a href="https://github.com/FreePDFWorld/myAuth-Authenticator"
+                >GitHub</a
+              >
+            </li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main-content" tabindex="-1">
+      <section class="hero">
+        <div class="container">
+          <img
+            class="hero-icon"
+            src="./icon.png"
+            alt="myAuth Authenticator logo"
+            width="80"
+            height="80"
+          />
+          <h1>Two-Factor Authentication, Built for Privacy</h1>
+          <p class="hero-subtitle">
+            Store and generate TOTP &amp; HOTP 2FA codes directly in your
+            browser. Local-first by default, with optional zero-knowledge Google
+            Drive sync, QR scanning, and encrypted backup imports.
+          </p>
+          <div class="cta-group">
+            <a
+              class="btn btn-primary"
+              href="https://chromewebstore.google.com/detail/kdmjeboholglpgdglldecpinhpcfeljl"
+            >
+              Add to Chrome
+            </a>
+            <a
+              class="btn btn-secondary"
+              href="https://github.com/FreePDFWorld/myAuth-Authenticator/releases/latest"
+            >
+              Download Release (Chrome &amp; Edge)
+            </a>
+            <a
+              class="btn btn-secondary"
+              href="https://github.com/FreePDFWorld/myAuth-Authenticator"
+            >
+              View Source on GitHub
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section id="features" class="section">
+        <div class="container">
+          <h2 class="section-heading">Everything You Need for 2FA</h2>
+          <p class="section-lead">
+            Designed for Chrome, Microsoft Edge, Brave, and Chromium browsers
+            with Side Panel support and zero telemetry.
+          </p>
+          <ul class="feature-grid">
+            <li class="card">
+              <h3>Local-First Isolation</h3>
+              <p>
+                When signed out, your OTP secrets stay exclusively in local
+                browser storage and never leave your device.
+              </p>
+            </li>
+            <li class="card">
+              <h3>Zero-Knowledge Google Drive Sync</h3>
+              <p>
+                Encrypts your vault client-side using AES-256-GCM, PBKDF2-SHA256
+                (310,000 iterations), and a 256-bit Emergency Recovery Key
+                stored in your private Drive AppData folder.
+              </p>
+            </li>
+            <li class="card">
+              <h3>QR Capture &amp; Side Panel</h3>
+              <p>
+                Scan QR codes directly from any tab or dock myAuth in your
+                browser Side Panel for fast one-click code copying and inline
+                2FA autofill.
+              </p>
+            </li>
+            <li class="card">
+              <h3>Encrypted Backup Imports</h3>
+              <p>
+                Migrate cleanly from mobile authenticator exports, encrypted
+                JSON backups, Google Authenticator QR migration links, and
+                standard <code>otpauth://</code> URIs.
+              </p>
+            </li>
+            <li class="card">
+              <h3>Vault Passcode &amp; Recovery Kit</h3>
+              <p>
+                Protect synced and local vaults with a passcode lock, auto-lock
+                timer, and printable Emergency Recovery Kit so you never lose
+                access.
+              </p>
+            </li>
+            <li class="card">
+              <h3>Offline Brand Icons &amp; Search</h3>
+              <p>
+                Automatically matches issuers with bundled brand icons, folders,
+                pinned accounts, and instant keyboard search.
+              </p>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="security" class="section">
+        <div class="container">
+          <div class="security-banner">
+            <h2>Verifiable Zero-Knowledge Security</h2>
+            <p>
+              myAuth contains no tracking scripts, analytics, or remotely hosted
+              code. All cryptography runs locally inside the extension using Web
+              Crypto APIs, and the full source code is open for public audit.
+            </p>
+            <div class="cta-group" style="justify-content: flex-start">
+              <a class="btn btn-primary" href="./privacy.html"
+                >Read Privacy Policy</a
+              >
+              <a
+                class="btn btn-secondary"
+                href="https://github.com/FreePDFWorld/myAuth-Authenticator/blob/main/SECURITY.md"
+                >Security Architecture</a
+              >
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span>myAuth Authenticator by FreePDFWorld · MIT License</span>
+        <div class="footer-links">
+          <a href="./privacy.html">Privacy Policy</a>
+          <a href="https://github.com/FreePDFWorld/myAuth-Authenticator/issues"
+            >Support &amp; Issues</a
+          >
+          <a href="https://github.com/FreePDFWorld/myAuth-Authenticator"
+            >Source Code</a
+          >
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
