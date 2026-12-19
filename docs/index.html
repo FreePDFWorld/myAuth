@@ -7,7 +7,7 @@
     <title>myAuth Authenticator — Local-First 2FA Browser Extension</title>
     <meta
       name="description"
-      content="Open-source two-factor authenticator (2FA) extension for Chrome and Edge with local-first privacy, QR scanning, Android backup import, and zero-knowledge Google Drive sync."
+      content="Open-source two-factor authenticator (2FA) extension for Chrome and Microsoft Edge with local-first privacy, QR scanning, encrypted backup import, and zero-knowledge Google Drive sync."
     />
     <link rel="icon" type="image/png" href="./icon.png" />
     <link rel="stylesheet" href="./styles.css" />
@@ -24,6 +24,7 @@
         <nav aria-label="Primary">
           <ul class="nav-links">
             <li><a href="./" aria-current="page">Overview</a></li>
+            <li><a href="#how-it-works">How it Works</a></li>
             <li><a href="#features">Features</a></li>
             <li><a href="#security">Security</a></li>
             <li><a href="./privacy.html">Privacy Policy</a></li>
@@ -40,39 +41,252 @@
     <main id="main-content" tabindex="-1">
       <section class="hero">
         <div class="container">
-          <img
-            class="hero-icon"
-            src="./icon.png"
-            alt="myAuth Authenticator logo"
-            width="80"
-            height="80"
-          />
+          <div class="hero-eyebrow">
+            <span>Open-Source MV3 Extension · Zero Telemetry · v1.0.2</span>
+          </div>
+
+          <div class="hero-icon-wrap">
+            <img
+              class="hero-icon"
+              src="./icon.png"
+              alt="myAuth Authenticator logo"
+              width="84"
+              height="84"
+            />
+          </div>
+
           <h1>Two-Factor Authentication, Built for Privacy</h1>
           <p class="hero-subtitle">
-            Store and generate TOTP &amp; HOTP 2FA codes directly in your
-            browser. Local-first by default, with optional zero-knowledge Google
-            Drive sync, QR scanning, and encrypted backup imports.
+            Generate TOTP &amp; HOTP 2FA codes directly in your browser.
+            Local-first by default, with Side Panel docking, instant QR scan,
+            and optional zero-knowledge Google Drive sync.
           </p>
-          <div class="cta-group">
+
+          <div class="browser-cta-grid" id="install-cta">
             <a
-              class="btn btn-primary"
+              id="cta-chrome"
+              class="browser-cta is-primary"
               href="https://chromewebstore.google.com/detail/kdmjeboholglpgdglldecpinhpcfeljl"
             >
-              Add to Chrome
+              <span class="browser-cta-icon" aria-hidden="true">
+                <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+                  <path
+                    fill="#EA4335"
+                    d="M24 4C15.1 4 7.5 9.8 4.9 17.8l10.2 5.9C16.7 19.7 20.1 17 24 17h19.6C40.7 9.4 33 4 24 4z"
+                  />
+                  <path
+                    fill="#FBBC05"
+                    d="M4.9 17.8A19.9 19.9 0 0 0 4 24c0 10.2 7.6 18.6 17.5 19.8l7.6-13.2A9.9 9.9 0 0 1 15.1 23.7L4.9 17.8z"
+                  />
+                  <path
+                    fill="#34A853"
+                    d="M24 17h19.6A20 20 0 0 1 24 44c-.8 0-1.7 0-2.5-.2l7.6-13.2A10 10 0 0 0 24 17z"
+                  />
+                  <circle cx="24" cy="24" r="10.5" fill="#ffffff" />
+                  <circle cx="24" cy="24" r="7.5" fill="#1A73E8" />
+                </svg>
+              </span>
+              <span class="browser-cta-copy">
+                <span class="browser-cta-title">Add to Chrome</span>
+                <span class="browser-cta-meta" id="cta-chrome-meta"
+                  >Chrome Web Store · Free</span
+                >
+              </span>
             </a>
+
             <a
-              class="btn btn-secondary"
+              id="cta-edge"
+              class="browser-cta"
               href="https://github.com/FreePDFWorld/myAuth-Authenticator/releases/latest"
             >
-              Download Release (Chrome &amp; Edge)
+              <span class="browser-cta-icon" aria-hidden="true">
+                <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+                  <defs>
+                    <linearGradient
+                      id="edge-grad-1"
+                      x1="0%"
+                      y1="0%"
+                      x2="100%"
+                      y2="100%"
+                    >
+                      <stop offset="0%" stop-color="#0C59A4" />
+                      <stop offset="100%" stop-color="#1A82E2" />
+                    </linearGradient>
+                    <linearGradient
+                      id="edge-grad-2"
+                      x1="0%"
+                      y1="100%"
+                      x2="100%"
+                      y2="0%"
+                    >
+                      <stop offset="0%" stop-color="#1B9CE2" />
+                      <stop offset="100%" stop-color="#38BDF8" />
+                    </linearGradient>
+                  </defs>
+                  <path
+                    fill="url(#edge-grad-1)"
+                    d="M41.7 28.4c-1.8 1.1-4.1 1.8-6.7 1.8-5.9 0-11-4.2-11-9.8 0-3.2 1.7-5.9 4.2-7.3-7.6.3-13.9 5.6-15.4 12.6-.3 1.4-.4 2.8-.2 4.3 1.3 7.8 8.1 13.7 16.3 13.7 6.3 0 11.7-3.5 14.5-8.7.6-1.2 1-2.5 1.2-3.9-.8-1-1.9-1.9-2.9-2.7z"
+                  />
+                  <path
+                    fill="url(#edge-grad-2)"
+                    d="M6.4 20.1C8.3 11.4 16 5 25.1 5c9.8 0 17.8 7.5 18.6 17.1.1 1.2 0 2.5-.4 3.6-1.6-3.7-5.4-6.2-9.8-6.2-3.8 0-7.2 1.9-9.1 4.9 1.6-3 4.8-5 8.5-5 1.9 0 3.7.5 5.2 1.4-2.1-4.8-7-8.1-12.7-8.1-7.4 0-13.4 5.7-14.1 12.9-.1 1-.1 2.1.1 3.1-2-1.8-3.9-4.7-5-8.6z"
+                  />
+                  <path
+                    fill="#34D399"
+                    d="M15.1 30.8c0 5.3 4.1 9.8 9.7 10.8 4.4.8 9-.4 12.3-3.1-2.5 1.3-5.3 1.8-8.1 1.3-6.6-1.1-11.2-7-10.3-13.4.3-2 .9-3.8 2-5.4-3.4 1.9-5.6 5.5-5.6 9.8z"
+                  />
+                </svg>
+              </span>
+              <span class="browser-cta-copy">
+                <span class="browser-cta-title">Get for Microsoft Edge</span>
+                <span class="browser-cta-meta" id="cta-edge-meta"
+                  >Release Package · Chrome &amp; Edge</span
+                >
+              </span>
+            </a>
+          </div>
+
+          <!-- Synchronous browser detection before paint (zero flicker / zero CLS) -->
+          <script>
+            (function () {
+              var ua = navigator.userAgent || "";
+              var chromeBtn = document.getElementById("cta-chrome");
+              var edgeBtn = document.getElementById("cta-edge");
+              var chromeMeta = document.getElementById("cta-chrome-meta");
+              var edgeMeta = document.getElementById("cta-edge-meta");
+              if (!chromeBtn || !edgeBtn) return;
+
+              var isEdge = /\b(Edg|EdgA|EdgiOS)\//i.test(ua);
+              var isOtherChromium = /\b(OPR|Opera|Vivaldi|YaBrowser)\//i.test(ua);
+              var isBrave = Boolean(navigator.brave);
+              var isChrome =
+                /\bChrome\/\d+/i.test(ua) &&
+                !isEdge &&
+                !isOtherChromium &&
+                !isBrave;
+
+              if (isEdge) {
+                chromeBtn.hidden = true;
+                edgeBtn.classList.add("is-primary");
+                if (edgeMeta) {
+                  edgeMeta.textContent = "Detected Microsoft Edge · Download v1.0.2";
+                }
+              } else if (isChrome) {
+                edgeBtn.hidden = true;
+                chromeBtn.classList.add("is-primary");
+                if (chromeMeta) {
+                  chromeMeta.textContent = "Detected Chrome · Chrome Web Store";
+                }
+              } else {
+                // Unknown/Firefox/Safari/Brave: offer both prominently
+                chromeBtn.classList.add("is-primary");
+                edgeBtn.classList.remove("is-primary");
+              }
+            })();
+          </script>
+
+          <div class="secondary-cta-row">
+            <a
+              id="alt-edge"
+              class="text-action"
+              href="https://github.com/FreePDFWorld/myAuth-Authenticator/releases/latest"
+            >
+              Download Edge Package (v1.0.2)
             </a>
             <a
-              class="btn btn-secondary"
+              id="alt-chrome"
+              class="text-action"
+              href="https://chromewebstore.google.com/detail/kdmjeboholglpgdglldecpinhpcfeljl"
+              hidden
+            >
+              Chrome Web Store Listing
+            </a>
+            <a
+              class="text-action"
               href="https://github.com/FreePDFWorld/myAuth-Authenticator"
             >
               View Source on GitHub
             </a>
           </div>
+
+          <script>
+            (function () {
+              var ua = navigator.userAgent || "";
+              var isEdge = /\b(Edg|EdgA|EdgiOS)\//i.test(ua);
+              var isOtherChromium = /\b(OPR|Opera|Vivaldi|YaBrowser)\//i.test(ua);
+              var isBrave = Boolean(navigator.brave);
+              var isChrome =
+                /\bChrome\/\d+/i.test(ua) &&
+                !isEdge &&
+                !isOtherChromium &&
+                !isBrave;
+
+              var altEdge = document.getElementById("alt-edge");
+              var altChrome = document.getElementById("alt-chrome");
+              if (isEdge) {
+                if (altEdge) altEdge.hidden = true;
+                if (altChrome) altChrome.hidden = false;
+              } else if (!isChrome) {
+                if (altEdge) altEdge.hidden = true;
+              }
+            })();
+          </script>
+
+          <div class="trust-bar" aria-label="Security highlights">
+            <div class="trust-item">
+              <strong>AES-256-GCM</strong>
+              <span>Client-side vault encryption</span>
+            </div>
+            <div class="trust-item">
+              <strong>310,000 Rounds</strong>
+              <span>PBKDF2-SHA256 key derivation</span>
+            </div>
+            <div class="trust-item">
+              <strong>Offline-First</strong>
+              <span>Local-only until you sync</span>
+            </div>
+            <div class="trust-item">
+              <strong>Zero Telemetry</strong>
+              <span>No analytics or ads</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="how-it-works" class="section">
+        <div class="container">
+          <h2 class="section-heading">Simple 3-Step Workflow</h2>
+          <p class="section-lead">
+            Start offline in seconds or synchronize encrypted backups across your
+            Chrome and Edge browsers.
+          </p>
+          <ol class="workflow-grid">
+            <li class="workflow-step">
+              <div class="step-badge">01</div>
+              <h3>Scan QR or Import Backup</h3>
+              <p>
+                Capture any QR code visible on your screen, upload QR images, or
+                import existing JSON/URI backups in one step.
+              </p>
+            </li>
+            <li class="workflow-step">
+              <div class="step-badge">02</div>
+              <h3>One-Click Codes &amp; Side Panel</h3>
+              <p>
+                Copy 6 or 8 digit codes with a click, dock myAuth in Chrome's Side
+                Panel, search with <code>/</code>, or mask codes when sharing
+                your screen.
+              </p>
+            </li>
+            <li class="workflow-step">
+              <div class="step-badge">03</div>
+              <h3>Optional Zero-Knowledge Sync</h3>
+              <p>
+                Optionally connect Google Drive AppData sync protected by your
+                Vault Passphrase and 256-bit Emergency Recovery Key.
+              </p>
+            </li>
+          </ol>
         </div>
       </section>
 
@@ -81,53 +295,85 @@
           <h2 class="section-heading">Everything You Need for 2FA</h2>
           <p class="section-lead">
             Designed for Chrome, Microsoft Edge, Brave, and Chromium browsers
-            with Side Panel support and zero telemetry.
+            with a full-page Settings console and zero tracking.
           </p>
           <ul class="feature-grid">
             <li class="card">
+              <div class="card-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                </svg>
+              </div>
               <h3>Local-First Isolation</h3>
               <p>
-                When signed out, your OTP secrets stay exclusively in local
+                When signed out, your OTP secrets stay strictly inside local
                 browser storage and never leave your device.
               </p>
             </li>
             <li class="card">
-              <h3>Zero-Knowledge Google Drive Sync</h3>
+              <div class="card-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" />
+                </svg>
+              </div>
+              <h3>Encrypted Google Drive Sync</h3>
               <p>
-                Encrypts your vault client-side using AES-256-GCM, PBKDF2-SHA256
-                (310,000 iterations), and a 256-bit Emergency Recovery Key
-                stored in your private Drive AppData folder.
+                Encrypts your vault locally using AES-256-GCM before storing in
+                your hidden Drive AppData folder, with Auto or Manual sync.
               </p>
             </li>
             <li class="card">
+              <div class="card-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="3" width="18" height="18" rx="3" />
+                  <line x1="15" y1="3" x2="15" y2="21" />
+                </svg>
+              </div>
               <h3>QR Capture &amp; Side Panel</h3>
               <p>
-                Scan QR codes directly from any tab or dock myAuth in your
-                browser Side Panel for fast one-click code copying and inline
-                2FA autofill.
+                Scan QR codes directly from any open tab, dock myAuth persistently
+                in the Side Panel, or preview upcoming expiring codes.
               </p>
             </li>
             <li class="card">
+              <div class="card-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+              </div>
               <h3>Encrypted Backup Imports</h3>
               <p>
-                Migrate cleanly from mobile authenticator exports, encrypted
-                JSON backups, Google Authenticator QR migration links, and
-                standard <code>otpauth://</code> URIs.
+                Migrate cleanly from plain or encrypted JSON backups, CSV
+                exports, batch migration QR links, and standard
+                <code>otpauth://</code> URIs.
               </p>
             </li>
             <li class="card">
-              <h3>Vault Passcode &amp; Recovery Kit</h3>
+              <div class="card-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="11" width="18" height="11" rx="2" />
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
+              </div>
+              <h3>Configurable Auto-Lock &amp; Recovery Kit</h3>
               <p>
-                Protect synced and local vaults with a passcode lock, auto-lock
-                timer, and printable Emergency Recovery Kit so you never lose
-                access.
+                Protect your vault with optional inactivity auto-lock (off by
+                default), a 24-character Recovery Key, and Privacy Mask blur.
               </p>
             </li>
             <li class="card">
-              <h3>Offline Brand Icons &amp; Search</h3>
+              <div class="card-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="11" cy="11" r="8" />
+                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+              </div>
+              <h3>Brand Icons &amp; Desktop Console</h3>
               <p>
-                Automatically matches issuers with bundled brand icons, folders,
-                pinned accounts, and instant keyboard search.
+                Bundles offline service icons, folders, pinned accounts,
+                instant search-and-copy, and a full-tab Settings dashboard.
               </p>
             </li>
           </ul>
@@ -137,20 +383,22 @@
       <section id="security" class="section">
         <div class="container">
           <div class="security-banner">
-            <h2>Verifiable Zero-Knowledge Security</h2>
-            <p>
-              myAuth contains no tracking scripts, analytics, or remotely hosted
-              code. All cryptography runs locally inside the extension using Web
-              Crypto APIs, and the full source code is open for public audit.
-            </p>
-            <div class="cta-group" style="justify-content: flex-start">
+            <div>
+              <h2>Verifiable Zero-Knowledge Security</h2>
+              <p>
+                myAuth contains no tracking scripts, analytics, or remotely
+                hosted code. All cryptography runs locally inside the extension
+                using Web Crypto APIs, and the source code is open for audit.
+              </p>
+            </div>
+            <div class="cta-group">
               <a class="btn btn-primary" href="./privacy.html"
-                >Read Privacy Policy</a
+                >Privacy Policy</a
               >
               <a
                 class="btn btn-secondary"
                 href="https://github.com/FreePDFWorld/myAuth-Authenticator/blob/main/SECURITY.md"
-                >Security Architecture</a
+                >Security Model</a
               >
             </div>
           </div>

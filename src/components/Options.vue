@@ -188,60 +188,62 @@
             </div>
           </div>
 
-          <div class="ma-opt-card">
-            <div class="ma-opt-card-header">
-              <h3>Appearance &amp; Popup Display</h3>
-            </div>
-            <a-select-input :label="i18n.theme || 'Appearance'" v-model="theme">
-              <option value="normal">{{ i18n.theme_light || "Light" }}</option>
-              <option value="dark">{{ i18n.theme_dark || "Dark" }}</option>
-              <option value="accessibility">{{ i18n.theme_high_contrast || "High Contrast" }}</option>
-            </a-select-input>
-            <a-select-input :label="i18n.scale || 'Popup Interface Scale'" v-model="zoom">
-              <option value="125">125%</option>
-              <option value="100">100%</option>
-              <option value="90">90%</option>
-              <option value="80">80%</option>
-              <option value="67">67%</option>
-            </a-select-input>
-            <a-toggle-input
-              :label="i18n.mask_codes || 'Hide codes until hovered'"
-              v-model="maskCodes"
-            />
-          </div>
-
-          <div class="ma-opt-card">
-            <div class="ma-opt-card-header">
-              <h3>Browser Integration</h3>
-            </div>
-            <a-toggle-input
-              :label="i18n.use_autofill || 'Autofill on Click'"
-              v-model="useAutofill"
-            />
-            <a-toggle-input
-              :label="i18n.smart_filter || 'Site Smart Filter'"
-              v-model="smartFilter"
-            />
-            <a-toggle-input
-              v-if="isContextMenuSupported"
-              :label="i18n.enable_context_menu || 'Context Menu Shortcut'"
-              v-model="enableContextMenu"
-              @change="requireContextMenuPermission()"
-            />
-            <div v-if="!safariBrowser" class="ma-control-row">
-              <div>
-                <div class="ma-control-label">{{ i18n.sync_clock || "Sync Clock with Google" }}</div>
-                <div class="ma-helper-text">
-                  Correct local system clock drift so time-based 2FA codes stay accurate.
-                </div>
+          <div class="ma-opt-grid-2">
+            <div class="ma-opt-card">
+              <div class="ma-opt-card-header">
+                <h3>Appearance &amp; Popup Display</h3>
               </div>
-              <a-button
-                type="small"
-                variant="secondary"
-                @click="syncClock()"
-              >
-                {{ i18n.sync_clock || "Sync Clock" }}
-              </a-button>
+              <a-select-input :label="i18n.theme || 'Appearance'" v-model="theme">
+                <option value="normal">{{ i18n.theme_light || "Light" }}</option>
+                <option value="dark">{{ i18n.theme_dark || "Dark" }}</option>
+                <option value="accessibility">{{ i18n.theme_high_contrast || "High Contrast" }}</option>
+              </a-select-input>
+              <a-select-input :label="i18n.scale || 'Popup Interface Scale'" v-model="zoom">
+                <option value="125">125%</option>
+                <option value="100">100%</option>
+                <option value="90">90%</option>
+                <option value="80">80%</option>
+                <option value="67">67%</option>
+              </a-select-input>
+              <a-toggle-input
+                :label="i18n.mask_codes || 'Hide codes until hovered'"
+                v-model="maskCodes"
+              />
+            </div>
+
+            <div class="ma-opt-card">
+              <div class="ma-opt-card-header">
+                <h3>Browser Integration</h3>
+              </div>
+              <a-toggle-input
+                :label="i18n.use_autofill || 'Autofill on Click'"
+                v-model="useAutofill"
+              />
+              <a-toggle-input
+                :label="i18n.smart_filter || 'Site Smart Filter'"
+                v-model="smartFilter"
+              />
+              <a-toggle-input
+                v-if="isContextMenuSupported"
+                :label="i18n.enable_context_menu || 'Context Menu Shortcut'"
+                v-model="enableContextMenu"
+                @change="requireContextMenuPermission()"
+              />
+              <div v-if="!safariBrowser" class="ma-control-row">
+                <div>
+                  <div class="ma-control-label">{{ i18n.sync_clock || "Sync Clock with Google" }}</div>
+                  <div class="ma-helper-text">
+                    Correct local system clock drift so time-based 2FA codes stay accurate.
+                  </div>
+                </div>
+                <a-button
+                  type="small"
+                  variant="secondary"
+                  @click="syncClock()"
+                >
+                  {{ i18n.sync_clock || "Sync Clock" }}
+                </a-button>
+              </div>
             </div>
           </div>
         </section>
