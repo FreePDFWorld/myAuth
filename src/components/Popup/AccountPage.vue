@@ -156,7 +156,7 @@
         </div>
       </details>
 
-      <div class="ma-stack-sm">
+      <div class="ma-stack-sm ma-account-actions">
         <a-button
           variant="primary"
           :disabled="busy || sync.syncStatus === 'syncing'"
@@ -165,7 +165,7 @@
           {{ sync.syncStatus === "syncing" ? "Syncing..." : i18n.sync_now }}
         </a-button>
 
-        <div class="ma-btn-row">
+        <div class="ma-btn-row ma-account-secondary-row">
           <a-button
             variant="secondary"
             :disabled="busy"
@@ -185,6 +185,7 @@
         </div>
 
         <a-button
+          class="ma-disconnect-btn"
           variant="danger"
           :disabled="busy"
           @click="openDisconnectModal()"

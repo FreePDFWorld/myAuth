@@ -1582,6 +1582,84 @@ body {
   word-break: break-all;
 }
 
+// Desktop Button & Form Alignment (override full-width popup buttons cleanly)
+.ma-opt-main {
+  .ma-field {
+    max-width: 440px;
+  }
+
+  .ma-btn:not(.ma-btn-block) {
+    width: auto;
+    min-width: 140px;
+    padding: 9px 18px;
+    align-self: flex-start;
+  }
+
+  .ma-btn-row {
+    width: auto;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+
+    > * {
+      flex: none;
+    }
+  }
+
+  .ma-link-grid .ma-btn {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .ma-dialog .ma-btn,
+  .ma-opt-lock-card .ma-btn {
+    width: 100%;
+  }
+
+  .ma-action-bar {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding-top: 4px;
+  }
+
+  .ma-card-panel > .ma-stack-sm:not(.ma-account-actions) {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+}
+
+.ma-account-actions {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
+
+  .ma-account-secondary-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .ma-disconnect-btn {
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 720px) {
+  .ma-account-actions .ma-disconnect-btn {
+    margin-left: 0;
+  }
+}
+
 @media print {
   .ma-opt-header,
   .ma-opt-nav,

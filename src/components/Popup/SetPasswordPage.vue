@@ -22,14 +22,14 @@
     <!-- Logged-In Account Encryption Card -->
     <div v-else-if="isLoggedIn" class="ma-stack">
       <div class="ma-info-note">
-        Your vault is end-to-end encrypted with your <strong>myAuth account key</strong>. Secrets are encrypted locally and on the sync server.
+        Your vault is end-to-end encrypted with your <strong>Vault Passphrase</strong>. Every OTP secret is encrypted locally before syncing to your private Google Drive AppData folder.
       </div>
       <div class="ma-card-panel">
         <div class="ma-panel-title">Session Protection</div>
         <p class="ma-helper-text">
-          Locking hides all OTP codes until you re-enter your account password. Disconnecting Google Sync lets you either keep local copies or wipe secrets from this browser.
+          Locking hides all OTP codes until you re-enter your account passphrase. Disconnecting Google Drive Sync lets you either keep local copies or wipe secrets from this browser.
         </p>
-        <div class="ma-stack-sm">
+        <div class="ma-stack-sm ma-action-bar">
           <a-button variant="primary" @click="lockAccount()">
             {{ i18n.lock }}
           </a-button>
