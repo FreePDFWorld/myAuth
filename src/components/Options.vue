@@ -1,5 +1,6 @@
 <template>
   <div
+    id="options"
     v-cloak
     class="ma-options-app"
     :class="{
@@ -25,10 +26,11 @@
             type="button"
             class="ma-opt-status-pill"
             :class="`status-${sync.syncStatus}`"
-            @click="selectSection('account')"
+            :disabled="isVaultLocked || holdRecoveryKeyScreen"
+            @click="!(isVaultLocked || holdRecoveryKeyScreen) && selectSection('account')"
           >
             <IconSync v-if="sync.syncStatus === 'syncing'" class="ma-spin" />
-            <IconCloudCheck v-else-if="sync.syncStatus === 'synced'" />
+            <IconCloudCheck v-else-if="sync.syncStatus === 'synced' && !isVaultLocked" />
             <IconLock v-else-if="isVaultLocked" />
             <IconCloudOff v-else />
             <span>{{ vaultStatusLabel }}</span>
@@ -49,7 +51,19 @@
       </div>
     </header>
 
-    <div class="ma-opt-shell">
+    <!-- Strict Lock Gate: block all settings tabs & data until vault is unlocked -->
+    <main
+      v-if="isVaultLocked || holdRecoveryKeyScreen"
+      id="ma-settings-main"
+      class="ma-opt-lock-gate"
+      tabindex="-1"
+    >
+      <div class="ma-opt-card ma-opt-lock-card">
+        <EnterPasswordPage @recovery-saved-pending="holdRecoveryKeyScreen = $event" />
+      </div>
+    </main>
+
+    <div v-else class="ma-opt-shell">
       <nav class="ma-opt-nav" aria-label="Settings sections">
         <ul class="ma-opt-nav-list">
           <li v-for="item in navItems" :key="item.id">
@@ -74,22 +88,6 @@
       </nav>
 
       <main id="ma-settings-main" class="ma-opt-main" tabindex="-1">
-        <!-- Global Locked Vault Notice -->
-        <div v-if="isVaultLocked" class="ma-opt-lock-banner">
-          <div class="ma-opt-lock-copy">
-            <strong>Your vault is locked</strong>
-            <span>Unlock your vault to modify passwords, sync accounts, or export keys.</span>
-          </div>
-          <a-button
-            v-if="activeSection !== 'security'"
-            type="small"
-            variant="primary"
-            @click="selectSection('security')"
-          >
-            Unlock Vault
-          </a-button>
-          <span v-else class="ma-opt-chip is-off">Unlock below</span>
-        </div>
 
         <!-- 1. General & Auto-Lock -->
         <section v-show="activeSection === 'general'" class="ma-opt-section">
@@ -250,11 +248,87 @@
 
         <!-- 2. Google Drive Sync -->
         <section v-show="activeSection === 'account'" class="ma-opt-section">
-          <div class="ma-opt-section-head">
-            <h2>Google Drive Sync</h2>
-            <p>Encrypt and synchronize your OTP vault via your private Google Drive AppData folder.</p>
+          <div class="ma-opt-section-head ma-opt-section-head-row">
+            <div>
+              <h2>Google Drive Sync</h2>
+              <p>Encrypt and synchronize your OTP vault via your private Google Drive AppData folder.</p>
+            </div>
+            <a-button
+              v-if="activeRecoveryKit"
+              type="small"
+              variant="secondary"
+              @click="closeRecoveryKit()"
+            >
+              Back to Sync Settings
+            </a-button>
           </div>
-          <AccountPage />
+
+          <!-- Inline Emergency Recovery Kit View (stays inside Settings page) -->
+          <div v-if="activeRecoveryKit" class="ma-opt-card ma-recovery-kit-card">
+            <div class="ma-rk-top">
+              <div>
+                <h3>myAuth Emergency Recovery Kit</h3>
+                <div class="ma-helper-text">Zero-Knowledge End-to-End Encrypted Vault Snapshot</div>
+              </div>
+              <div class="ma-btn-row ma-rk-actions">
+                <a-button type="small" variant="primary" @click="printRecoveryKit()">
+                  Print / Save as PDF
+                </a-button>
+                <a-button type="small" variant="secondary" @click="downloadRecoveryKitHtml()">
+                  Download Offline HTML
+                </a-button>
+                <a-button type="small" variant="secondary" @click="closeRecoveryKit()">
+                  Close
+                </a-button>
+              </div>
+            </div>
+
+            <div class="ma-alert ma-alert-warning">
+              <strong>Store this document in a secure physical location or password manager.</strong>
+              Your vault is encrypted client-side using PBKDF2-SHA256 ({{ activeRecoveryKit.account.user.kdfIterations.toLocaleString() }} iterations) and AES-256-GCM. Without your Vault Passphrase or saved Recovery Key, neither Google nor myAuth can decrypt these accounts.
+            </div>
+
+            <div class="ma-rk-grid">
+              <div class="ma-rk-box">
+                <span class="ma-rk-label">Account Email</span>
+                <strong class="ma-rk-val">{{ activeRecoveryKit.account.user.email }}</strong>
+              </div>
+              <div class="ma-rk-box">
+                <span class="ma-rk-label">Sync Provider</span>
+                <strong class="ma-rk-val">Google Drive (Private AppData Folder)</strong>
+              </div>
+              <div class="ma-rk-box">
+                <span class="ma-rk-label">Vault Revision &amp; Entries</span>
+                <strong class="ma-rk-val">
+                  Revision #{{ activeRecoveryKit.account.lastSyncRevision }} &middot; {{ activeRecoveryKit.entryCount }} OTP account(s)
+                </strong>
+              </div>
+              <div class="ma-rk-box">
+                <span class="ma-rk-label">KDF Salt (Base64)</span>
+                <strong class="ma-rk-val">{{ activeRecoveryKit.account.user.kdfSalt }}</strong>
+              </div>
+              <div class="ma-rk-box ma-rk-box-full">
+                <span class="ma-rk-label">Vault Recovery Key</span>
+                <strong v-if="activeRecoveryKit.recoveryKey" class="ma-recovery-code" style="margin-top: 6px; display: block;">
+                  {{ activeRecoveryKit.recoveryKey }}
+                </strong>
+                <strong v-else class="ma-rk-val">
+                  {{
+                    activeRecoveryKit.account.wrappedByRecovery
+                      ? "Configured at setup (use Passphrase & Recovery Key → Generate New Recovery Key if lost)"
+                      : "Not set on this legacy vault (update passphrase once to generate one)"
+                  }}
+                </strong>
+              </div>
+            </div>
+
+            <div>
+              <div class="ma-panel-title" style="margin-bottom: 6px">Encrypted Vault Snapshot</div>
+              <pre class="ma-license-text ma-rk-pre">{{ activeRecoveryKit.encryptedSnapshotJson }}</pre>
+            </div>
+          </div>
+
+          <AccountPage v-else />
         </section>
 
         <!-- 3. Vault Security -->
@@ -264,10 +338,7 @@
             <p>Manage local vault encryption, passcodes, and one-time Emergency Recovery Keys.</p>
           </div>
 
-          <div v-if="isVaultLocked" class="ma-opt-card">
-            <EnterPasswordPage />
-          </div>
-          <div v-else>
+          <div>
             <div
               v-if="isDecrypting"
               class="ma-opt-card ma-opt-busy-banner"
@@ -534,6 +605,7 @@ import Vue from "vue";
 import { mapState } from "vuex";
 import { isFirefox, isSafari } from "../browser";
 import { Permission } from "../models/permission";
+import { buildRecoveryKitHtml, RecoveryKitPayload } from "../models/recoveryKit";
 import { UserSettings } from "../models/settings";
 import { syncTimeWithGoogle } from "../syncTime";
 
@@ -634,6 +706,7 @@ export default Vue.extend({
       activeSection: initial.section,
       importTab: initial.importTab,
       showLicenses: initial.showLicenses,
+      holdRecoveryKeyScreen: false,
       licensesLoading: false,
       licenseEntries: [] as Array<{ name: string; text: string }>,
       autolockPresets: [5, 15, 30, 60],
@@ -662,8 +735,9 @@ export default Vue.extend({
         AdvisorPage: "advisor",
       };
       const target = map[viewName];
-      if (target && target !== this.activeSection) {
+      if (target) {
         this.selectSection(target);
+        this.$store.commit("currentView/changeView", "");
       }
     },
   },
@@ -785,10 +859,17 @@ export default Vue.extend({
       return Boolean(this.defaultEncryption || this.sync?.isLoggedIn);
     },
     isVaultLocked(): boolean {
+      const acc = this.$store.state.accounts as AccountsState | undefined;
       return Boolean(
         this.$store.getters["accounts/currentlyEncrypted"] ||
-          this.sync?.isLocked
+          this.sync?.isLocked ||
+          (!this.sync?.isLoggedIn &&
+            acc?.shouldShowPassphrase &&
+            !acc?.defaultEncryption)
       );
+    },
+    activeRecoveryKit(): RecoveryKitPayload | null {
+      return (this.sync?.recoveryKitPayload as RecoveryKitPayload | null) || null;
     },
     canLockVault(): boolean {
       return Boolean(
@@ -910,12 +991,32 @@ export default Vue.extend({
       }
     },
     lockVault() {
+      this.$store.commit("sync/setRecoveryKit", null);
       chrome.runtime.sendMessage({ action: "lock" }, async () => {
         void chrome.runtime.lastError;
         await this.$store.dispatch("sync/refreshState");
         await this.$store.dispatch("accounts/lockLocalVault");
         this.$store.commit("advisor/updateInsight");
       });
+    },
+    closeRecoveryKit() {
+      this.$store.commit("sync/setRecoveryKit", null);
+    },
+    printRecoveryKit() {
+      window.print();
+    },
+    downloadRecoveryKitHtml() {
+      if (!this.activeRecoveryKit) return;
+      const html = buildRecoveryKitHtml(this.activeRecoveryKit);
+      const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "myauth-recovery-kit.html";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     },
     requireContextMenuPermission() {
       if (!this.enableContextMenu) {

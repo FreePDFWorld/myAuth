@@ -38,7 +38,7 @@
 <script lang="ts">
 import Vue from "vue";
 import { AdvisorInsight } from "../../models/advisor";
-import { openSettingsPage } from "../../utils";
+import { isOptionsPageContext, openSettingsPage } from "../../utils";
 
 export default Vue.extend({
   props: {
@@ -46,7 +46,7 @@ export default Vue.extend({
   },
   methods: {
     openView(page: string) {
-      if (document.getElementById("options")) {
+      if (isOptionsPageContext()) {
         this.$store.commit("currentView/changeView", page);
         return;
       }

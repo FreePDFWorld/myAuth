@@ -10,9 +10,11 @@
       content="Open-source two-factor authenticator (2FA) extension for Chrome and Microsoft Edge with local-first privacy, QR scanning, encrypted backup import, and zero-knowledge Google Drive sync."
     />
     <link rel="icon" type="image/png" href="./icon.png" />
+    <link rel="shortcut icon" href="./icon.png" />
+    <link rel="apple-touch-icon" href="./icon.png" />
     <link rel="stylesheet" href="./styles.css" />
   </head>
-  <body>
+  <body id="top">
     <a class="skip-link" href="#main-content">Skip to main content</a>
 
     <header class="site-header">
@@ -40,18 +42,14 @@
 
     <main id="main-content" tabindex="-1">
       <section class="hero">
-        <div class="container">
-          <div class="hero-eyebrow">
-            <span>Open-Source MV3 Extension · Zero Telemetry · v1.0.3</span>
-          </div>
-
+        <div class="container hero-inner">
           <div class="hero-icon-wrap">
             <img
               class="hero-icon"
               src="./icon.png"
               alt="myAuth Authenticator logo"
-              width="84"
-              height="84"
+              width="96"
+              height="96"
             />
           </div>
 
@@ -88,9 +86,7 @@
               </span>
               <span class="browser-cta-copy">
                 <span class="browser-cta-title">Add to Chrome</span>
-                <span class="browser-cta-meta" id="cta-chrome-meta"
-                  >Chrome Web Store · Free</span
-                >
+                <span class="browser-cta-meta">Chrome Web Store · Free</span>
               </span>
             </a>
 
@@ -139,9 +135,7 @@
               </span>
               <span class="browser-cta-copy">
                 <span class="browser-cta-title">Get for Microsoft Edge</span>
-                <span class="browser-cta-meta" id="cta-edge-meta"
-                  >Release Package · Chrome &amp; Edge</span
-                >
+                <span class="browser-cta-meta">Edge Extension · Free</span>
               </span>
             </a>
           </div>
@@ -152,8 +146,6 @@
               var ua = navigator.userAgent || "";
               var chromeBtn = document.getElementById("cta-chrome");
               var edgeBtn = document.getElementById("cta-edge");
-              var chromeMeta = document.getElementById("cta-chrome-meta");
-              var edgeMeta = document.getElementById("cta-edge-meta");
               if (!chromeBtn || !edgeBtn) return;
 
               var isEdge = /\b(Edg|EdgA|EdgiOS)\//i.test(ua);
@@ -168,17 +160,10 @@
               if (isEdge) {
                 chromeBtn.hidden = true;
                 edgeBtn.classList.add("is-primary");
-                if (edgeMeta) {
-                  edgeMeta.textContent = "Detected Microsoft Edge · Download v1.0.3";
-                }
               } else if (isChrome) {
                 edgeBtn.hidden = true;
                 chromeBtn.classList.add("is-primary");
-                if (chromeMeta) {
-                  chromeMeta.textContent = "Detected Chrome · Chrome Web Store";
-                }
               } else {
-                // Unknown/Firefox/Safari/Brave: offer both prominently
                 chromeBtn.classList.add("is-primary");
                 edgeBtn.classList.remove("is-primary");
               }
@@ -191,7 +176,7 @@
               class="text-action"
               href="https://github.com/FreePDFWorld/myAuth-Authenticator/releases/latest"
             >
-              Download Edge Package (v1.0.3)
+              Get Edge Extension
             </a>
             <a
               id="alt-chrome"
@@ -417,8 +402,20 @@
           <a href="https://github.com/FreePDFWorld/myAuth-Authenticator"
             >Source Code</a
           >
+          <a href="#top">Back to top &uarr;</a>
         </div>
       </div>
     </footer>
+
+    <a
+      class="back-to-top"
+      href="#top"
+      aria-label="Back to top"
+      title="Back to top"
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+        <polyline points="18 15 12 9 6 15" />
+      </svg>
+    </a>
   </body>
 </html>

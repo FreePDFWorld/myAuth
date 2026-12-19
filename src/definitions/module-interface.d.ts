@@ -129,6 +129,7 @@ interface SyncState {
   hasRecoveryKey?: boolean;
   vaultHeaderDirty?: boolean;
   errorMessage: string;
+  recoveryKitPayload?: unknown | null;
 }
 
 interface AdvisorState {

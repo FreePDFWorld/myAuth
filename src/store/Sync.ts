@@ -1,6 +1,9 @@
 import { ActionContext } from "vuex";
 import { GoogleDriveSync } from "../models/googleDriveSync";
-import { RECOVERY_KIT_STORAGE_KEY } from "../models/recoveryKit";
+import {
+  RECOVERY_KIT_STORAGE_KEY,
+  RecoveryKitPayload,
+} from "../models/recoveryKit";
 import { BrowserStorage } from "../models/storage";
 import { LogoutOptions, SyncService } from "../models/sync";
 import {
@@ -8,16 +11,26 @@ import {
   getAccountSession,
   getActiveVaultKey,
 } from "../models/syncStorage";
+import { isOptionsPageContext } from "../utils";
 
 export class Sync implements Module {
   async getModule() {
-    const state = await this.buildState();
+    const state: SyncState = {
+      ...(await this.buildState()),
+      recoveryKitPayload: null,
+    };
 
     return {
       state,
       mutations: {
         setState(state: SyncState, next: Partial<SyncState>) {
           Object.assign(state, next);
+        },
+        setRecoveryKit(
+          state: SyncState,
+          payload: RecoveryKitPayload | null
+        ) {
+          state.recoveryKitPayload = payload;
         },
       },
       actions: {
@@ -155,12 +168,16 @@ export class Sync implements Module {
           const entryCount =
             (ctx.rootState as { accounts?: AccountsState }).accounts?.entries
               ?.length || 0;
-          const payload = {
+          const payload: RecoveryKitPayload = {
             account,
             entryCount,
             encryptedSnapshotJson: JSON.stringify(rawVault, null, 2),
             recoveryKey: options?.recoveryKey || undefined,
           };
+          if (isOptionsPageContext()) {
+            ctx.commit("setRecoveryKit", payload);
+            return true;
+          }
           if (chrome.storage?.session) {
             await chrome.storage.session.set({
               [RECOVERY_KIT_STORAGE_KEY]: payload,

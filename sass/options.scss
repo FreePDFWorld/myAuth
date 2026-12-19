@@ -1498,6 +1498,121 @@ body {
   overflow-x: auto;
 }
 
+// Strict Vault Lock Gate
+.ma-opt-lock-gate {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 36px 24px 56px;
+}
+
+.ma-opt-lock-card {
+  width: 100%;
+  max-width: 440px;
+}
+
+// Inline Emergency Recovery Kit
+.ma-recovery-kit-card {
+  gap: 16px;
+}
+
+.ma-rk-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-subtle);
+
+  h3 {
+    margin: 0 0 2px;
+    font-size: 17px;
+    color: var(--text-primary);
+  }
+}
+
+.ma-rk-actions {
+  flex: none;
+  flex-wrap: wrap;
+
+  > * {
+    flex: none;
+  }
+}
+
+.ma-rk-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.ma-rk-box {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ma-rk-box-full {
+  grid-column: 1 / -1;
+}
+
+.ma-rk-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.ma-rk-val {
+  font-size: 13px;
+  color: var(--text-primary);
+  word-break: break-word;
+}
+
+.ma-rk-pre {
+  max-height: 280px;
+  overflow-y: auto;
+  word-break: break-all;
+}
+
+@media print {
+  .ma-opt-header,
+  .ma-opt-nav,
+  .ma-opt-section-head,
+  .ma-rk-actions,
+  #notification {
+    display: none !important;
+  }
+
+  .ma-opt-shell {
+    display: block;
+    padding: 0;
+  }
+
+  .ma-opt-main {
+    max-width: 100%;
+  }
+
+  .ma-recovery-kit-card {
+    border: none;
+    box-shadow: none;
+    background: #ffffff;
+    color: #000000;
+    padding: 0;
+  }
+
+  .ma-rk-pre {
+    max-height: none;
+  }
+}
+
 @media (max-width: 900px) {
   .ma-opt-header-inner {
     padding: 12px 18px;

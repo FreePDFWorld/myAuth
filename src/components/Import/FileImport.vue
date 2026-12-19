@@ -109,6 +109,7 @@ import {
 } from "../../models/importService";
 import { Encryption } from "../../models/encryption";
 import { ImportAnalysis, parseAnyBackupContent } from "../../models/importers";
+import { isOptionsPageContext } from "../../utils";
 
 const MAX_IMPORT_FILE_BYTES = 10 * 1024 * 1024;
 
@@ -149,7 +150,7 @@ export default Vue.extend({
       this.busy = false;
     },
     closeTab() {
-      if (document.getElementById("options")) {
+      if (isOptionsPageContext()) {
         this.reset();
         this.$emit("done");
         return;

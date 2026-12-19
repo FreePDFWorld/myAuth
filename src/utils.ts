@@ -358,6 +358,15 @@ export async function startTabQrCapture(options: {
   options.onSuccess();
 }
 
+export function isOptionsPageContext(): boolean {
+  return Boolean(
+    (typeof window !== "undefined" &&
+      window.location?.pathname?.endsWith("/options.html")) ||
+      (typeof document !== "undefined" &&
+        document.getElementById("options") !== null)
+  );
+}
+
 export function openSettingsPage(
   section?: string,
   options?: { closePopup?: boolean }

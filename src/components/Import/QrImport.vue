@@ -89,6 +89,7 @@ import {
 } from "../../models/importService";
 import { Encryption } from "../../models/encryption";
 import { decodeQrFromImage } from "../../models/qrDecode";
+import { isOptionsPageContext } from "../../utils";
 
 export default Vue.extend({
   data() {
@@ -117,7 +118,7 @@ export default Vue.extend({
       this.decodedEntries = {};
     },
     closeTab() {
-      if (document.getElementById("options")) {
+      if (isOptionsPageContext()) {
         this.reset();
         this.$emit("done");
         return;

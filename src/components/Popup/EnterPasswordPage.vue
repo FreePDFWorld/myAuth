@@ -244,6 +244,7 @@ export default Vue.extend({
         if (res.newRecoveryKey) {
           this.freshRecoveryKey = res.newRecoveryKey;
           this.mode = "recovery_saved";
+          this.$emit("recovery-saved-pending", true);
           return;
         }
         this.$store.dispatch(
@@ -271,6 +272,7 @@ export default Vue.extend({
     finishLocalRecovery() {
       this.freshRecoveryKey = "";
       this.mode = "unlock";
+      this.$emit("recovery-saved-pending", false);
       this.$store.commit("style/hideInfo", true);
       this.$store.dispatch(
         "notification/ephermalMessage",

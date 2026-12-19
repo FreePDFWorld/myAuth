@@ -90,7 +90,7 @@
 <script lang="ts">
 import Vue from "vue";
 import { isSafari } from "../../browser";
-import { openSettingsPage } from "../../utils";
+import { isOptionsPageContext, openSettingsPage } from "../../utils";
 
 export default Vue.extend({
   data: function () {
@@ -146,7 +146,7 @@ export default Vue.extend({
       return !isSafari;
     },
     isInOptionsPage(): boolean {
-      return typeof document !== "undefined" && document.getElementById("options") !== null;
+      return isOptionsPageContext();
     },
   },
   methods: {

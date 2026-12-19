@@ -10,9 +10,11 @@
       content="Privacy Policy for myAuth Authenticator: local-first 2FA storage, zero-knowledge Google Drive AppData encryption, and browser permissions."
     />
     <link rel="icon" type="image/png" href="./icon.png" />
+    <link rel="shortcut icon" href="./icon.png" />
+    <link rel="apple-touch-icon" href="./icon.png" />
     <link rel="stylesheet" href="./styles.css" />
   </head>
-  <body>
+  <body id="top">
     <a class="skip-link" href="#main-content">Skip to main content</a>
 
     <header class="site-header">
@@ -173,8 +175,19 @@
           <a href="https://github.com/FreePDFWorld/myAuth-Authenticator"
             >Source Code</a
           >
+          <a href="#top">Back to top &uarr;</a>
         </div>
       </div>
     </footer>
+    <a
+      class="back-to-top"
+      href="#top"
+      aria-label="Back to top"
+      title="Back to top"
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+        <polyline points="18 15 12 9 6 15" />
+      </svg>
+    </a>
   </body>
 </html>

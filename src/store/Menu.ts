@@ -1,5 +1,6 @@
 import { UserSettings, UserSettingsData } from "../models/settings";
 import { ManagedStorage } from "../models/storage";
+import { isOptionsPageContext } from "../utils";
 
 const ALLOWED_THEMES = new Set(["normal", "dark", "accessibility"]);
 
@@ -128,7 +129,7 @@ export class Menu implements Module {
   private resize(zoom: number) {
     if (
       typeof document === "undefined" ||
-      document.getElementById("options") !== null ||
+      isOptionsPageContext() ||
       document.body?.classList.contains("is-sidepanel") ||
       (typeof window !== "undefined" &&
         window.location?.pathname?.endsWith("/sidepanel.html"))

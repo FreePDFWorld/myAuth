@@ -51,6 +51,7 @@ async function init() {
         void (async () => {
           await instance.$store.dispatch("sync/refreshState");
           if (instance.$store.state.sync?.isLocked) {
+            instance.$store.commit("sync/setRecoveryKit", null);
             await instance.$store.dispatch("accounts/lockLocalVault");
           } else {
             await instance.$store.dispatch("accounts/updateEntries");
@@ -59,6 +60,7 @@ async function init() {
         })();
       } else if (message?.action === "vaultLocked") {
         void (async () => {
+          instance.$store.commit("sync/setRecoveryKit", null);
           await instance.$store.dispatch("sync/refreshState");
           await instance.$store.dispatch("accounts/lockLocalVault");
           instance.$store.commit("advisor/updateInsight");
