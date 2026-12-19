@@ -1,13 +1,13 @@
 # Chrome Web Store Submission & Listing Guide
 
-Use this ready-to-paste metadata when publishing **myAuth** (`release/myAuth-chrome-v1.0.0.zip`) in the Chrome Web Store Developer Dashboard so all fields align cleanly with Chrome Web Store Developer Program Policies.
+Use this ready-to-paste metadata when publishing **myAuth Authenticator** (`release/myAuth-chrome-v1.0.1.zip`) in the Chrome Web Store Developer Dashboard so all fields align cleanly with Chrome Web Store Developer Program Policies.
 
 ---
 
 ## 1. Store Listing Tab
 
 ### Extension Name
-`myAuth`
+`myAuth Authenticator`
 
 ### Summary / Manifest Description (`extDesc`, 125 / 132 characters)
 `Two-factor authenticator (2FA) with local-first privacy, QR scanning, Android backup import, and encrypted Google Drive sync.`
@@ -16,9 +16,9 @@ Use this ready-to-paste metadata when publishing **myAuth** (`release/myAuth-chr
 `Productivity` *(or `Privacy & Security`)*
 
 ### Official Homepage & Support URL
-- **Homepage URL:** `https://github.com/FreePDFWorld/myAuth-Authenticator`
+- **Homepage URL:** `https://freepdfworld.github.io/myAuth-Authenticator/`
 - **Support URL:** `https://github.com/FreePDFWorld/myAuth-Authenticator/issues`
-- **Privacy Policy URL:** `https://github.com/FreePDFWorld/myAuth-Authenticator/blob/main/docs/PRIVACY_POLICY.md` *(or your hosted Privacy Policy page containing `docs/PRIVACY_POLICY.md`)*
+- **Privacy Policy URL:** `https://freepdfworld.github.io/myAuth-Authenticator/privacy.html`
 
 ### Store Description
 ```text
@@ -40,11 +40,8 @@ ZERO-TRUST PRIVACY & GOOGLE DRIVE APPDATA SYNC
 • Printable Emergency Recovery Kit (offline snapshot with KDF metadata)
 • Flexible Disconnect: Disconnecting Google Drive revokes your OAuth token and lets you choose between keeping local copies or wiping all local OTP secrets and keys
 
-MIGRATE BACKUPS FROM ANDROID, IOS & DESKTOP
-• Google Authenticator batch QR exports (`otpauth-migration://`)
-• Aegis Authenticator (plain JSON & password-encrypted scrypt/AES-256-GCM JSON)
-• 2FAS Auth (plain `.2fas` & password-encrypted PBKDF2/AES-256-GCM `.2fas`)
-• andOTP, Stratum, FreeOTP / FreeOTP+, Proton Authenticator, Bitwarden / Vaultwarden, LastPass Authenticator, 1Password / generic CSV, and universal `otpauth://` `.txt` lists
+MIGRATE BACKUPS FROM MOBILE & DESKTOP AUTHENTICATORS
+• Import plain or password-encrypted JSON backups, CSV exports, batch QR migration links, and universal `otpauth://` lists from popular authenticator apps
 ```
 
 ---

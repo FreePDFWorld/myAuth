@@ -151,6 +151,7 @@ export default Vue.extend({
 
       await this.$store.dispatch("accounts/changePassphrase", "");
       this.$store.commit("notification/alert", this.i18n.updateSuccess);
+      this.$store.commit("currentView/changeView", "");
       this.$store.commit("style/hideInfo");
     },
     async changePassphrase() {
@@ -197,6 +198,7 @@ export default Vue.extend({
         return;
       }
       this.$store.commit("notification/alert", this.i18n.updateSuccess);
+      this.$store.commit("currentView/changeView", "");
       this.$store.commit("style/hideInfo");
     },
     async copyRecoveryKey() {
@@ -217,6 +219,7 @@ export default Vue.extend({
     finishRecoveryKey() {
       this.generatedRecoveryKey = "";
       this.$store.commit("notification/alert", this.i18n.updateSuccess);
+      this.$store.commit("currentView/changeView", "");
       this.$store.commit("style/hideInfo");
     },
   },

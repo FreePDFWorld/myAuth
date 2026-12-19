@@ -458,6 +458,7 @@ export class SyncService {
 
     await saveAccountSession(account);
     await storeActiveVaultKeyJwk(vaultKeyJwk, true);
+    this.notifyAutolockReset();
     this.notifyVaultUpdated();
 
     return {
@@ -897,6 +898,7 @@ export class SyncService {
     account.locked = false;
     await saveAccountSession(account);
     await storeActiveVaultKeyJwk(vaultKeyJwk, true);
+    this.notifyAutolockReset();
     void this.autoSyncIfEnabled();
     return true;
   }
@@ -983,6 +985,7 @@ export class SyncService {
     account.vaultHeaderDirty = true;
     await saveAccountSession(account);
     await storeActiveVaultKeyJwk(vaultKeyJwk, true);
+    this.notifyAutolockReset();
 
     let syncedToDrive = false;
     if (!account.sessionExpired) {
@@ -1331,6 +1334,16 @@ export class SyncService {
   static notifyVaultUpdated(): void {
     try {
       chrome.runtime?.sendMessage?.({ action: "vaultUpdated" }, () => {
+        void chrome.runtime.lastError;
+      });
+    } catch {
+      // Ignore outside extension runtime
+    }
+  }
+
+  static notifyAutolockReset(): void {
+    try {
+      chrome.runtime?.sendMessage?.({ action: "resetAutolock" }, () => {
         void chrome.runtime.lastError;
       });
     } catch {

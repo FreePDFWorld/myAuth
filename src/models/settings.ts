@@ -15,9 +15,11 @@ export interface UserSettingsData {
   // preferences
   advisorIgnoreList?: string[];
   autofill?: boolean;
+  autolockEnabled?: boolean;
   autolock?: number;
   enableContextMenu?: boolean;
   encodedPhrase?: string;
+  maskCodes?: boolean;
   smartFilter?: boolean;
   theme?: string;
   zoom?: number;
@@ -91,12 +93,23 @@ export class UserSettings {
   }
 }
 
-type BooleanOption = "autofill" | "enableContextMenu" | "smartFilter";
+type BooleanOption =
+  | "autofill"
+  | "autolockEnabled"
+  | "enableContextMenu"
+  | "maskCodes"
+  | "smartFilter";
 type NumberOption = "autolock" | "lastRemindingBackupTime" | "offset" | "zoom";
 type JSONOption = "advisorIgnoreList";
 
 function isBooleanOption(key: string): key is BooleanOption {
-  return ["autofill", "enableContextMenu", "smartFilter"].includes(key);
+  return [
+    "autofill",
+    "autolockEnabled",
+    "enableContextMenu",
+    "maskCodes",
+    "smartFilter",
+  ].includes(key);
 }
 
 function isNumberOption(key: string): key is NumberOption {

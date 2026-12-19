@@ -28,6 +28,8 @@
             v-if="sync.user && sync.user.avatarUrl && !avatarError"
             :src="sync.user.avatarUrl"
             class="ma-avatar-img"
+            width="42"
+            height="42"
             alt=""
             @error="avatarError = true"
           />

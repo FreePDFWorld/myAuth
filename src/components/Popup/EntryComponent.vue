@@ -19,6 +19,8 @@
           v-if="brandIcon && brandIcon.imageUrl"
           :src="brandIcon.imageUrl"
           class="ma-brand-img"
+          width="22"
+          height="22"
           alt=""
         />
         <svg
@@ -104,6 +106,7 @@
           'ma-otp-code': true,
           hotp: isHotp,
           timeout: !isHotp && remainingSeconds <= 5,
+          'is-masked': maskCodes && !style.isEditing && !noCopy(entry.code),
         }"
         v-html="style.isEditing ? showBulls(entry) : formatDisplayCode(entry.code)"
       ></div>
@@ -208,6 +211,9 @@ export default Vue.extend({
   },
   computed: {
     ...computed,
+    maskCodes(): boolean {
+      return Boolean(this.$store.state.menu?.maskCodes);
+    },
     isHotp(): boolean {
       const e = this.entry as OTPEntry;
       return e.type === OTPType.hotp || e.type === OTPType.hhex;

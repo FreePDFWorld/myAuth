@@ -268,14 +268,30 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 
 chrome.runtime.onStartup.addListener(() => {
   ensureSyncAlarm();
+  void UserSettings.updateItems().then(() => setAutolock());
   void refreshInlineAutofillScript();
   void SyncService.autoSyncIfEnabled();
 });
 
 chrome.runtime.onInstalled.addListener(() => {
   ensureSyncAlarm();
+  void UserSettings.updateItems().then(() => setAutolock());
   void refreshInlineAutofillScript();
 });
+
+if (chrome.storage?.onChanged) {
+  chrome.storage.onChanged.addListener((changes, areaName) => {
+    if (areaName !== "local" || !changes.UserSettings) {
+      return;
+    }
+    void (async () => {
+      await UserSettings.updateItems();
+      await setAutolock();
+      await updateContextMenu();
+      await refreshInlineAutofillScript();
+    })();
+  });
+}
 
 async function getCapture(tab: chrome.tabs.Tab) {
   try {
@@ -506,15 +522,15 @@ async function setAutolock() {
     return;
   }
 
-  if (UserSettings.items.autolock === undefined) {
-    UserSettings.items.autolock = 30;
+  if (UserSettings.items.autolockEnabled !== true) {
+    await chrome.alarms.clear(AUTOLOCK_ALARM_NAME);
+    return;
   }
 
-  if (Number(UserSettings.items.autolock) > 0) {
-    chrome.alarms.create(AUTOLOCK_ALARM_NAME, {
-      delayInMinutes: Number(UserSettings.items.autolock),
-    });
-  }
+  const minutes = Math.max(1, Number(UserSettings.items.autolock) || 30);
+  chrome.alarms.create(AUTOLOCK_ALARM_NAME, {
+    delayInMinutes: minutes,
+  });
 }
 
 if (chrome.contextMenus?.onClicked) {

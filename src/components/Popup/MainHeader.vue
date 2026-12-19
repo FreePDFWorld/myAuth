@@ -86,7 +86,7 @@
 <script lang="ts">
 import Vue from "vue";
 import { mapState } from "vuex";
-import { startTabQrCapture } from "../../utils";
+import { openSettingsPage, startTabQrCapture } from "../../utils";
 
 import IconBrandMark from "../../../svg/brand-mark.svg";
 import IconCog from "../../../svg/cog.svg";
@@ -210,14 +210,13 @@ export default Vue.extend({
       window.close();
     },
     showMenu() {
-      this.$store.commit("style/showMenu");
+      openSettingsPage(undefined, { closePopup: !this.isSidePanel() });
     },
     openAccountSync() {
       if (this.$store.state.style.style.isEditing) {
         this.$store.commit("style/toggleEdit");
       }
-      this.$store.commit("style/showInfo");
-      this.$store.commit("currentView/changeView", "AccountPage");
+      openSettingsPage("account", { closePopup: !this.isSidePanel() });
     },
     showInfo(page: string) {
       if (page === "AddMethodPage") {

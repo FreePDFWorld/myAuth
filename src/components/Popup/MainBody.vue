@@ -20,6 +20,7 @@
           v-bind:placeholder="i18n.search"
           type="text"
           autocomplete="off"
+          v-on:keyup.enter="copyFirstVisibleEntry()"
         />
         <button
           v-if="searchText !== ''"
@@ -100,6 +101,28 @@
         v-on:used="refreshUsageStats()"
       />
 
+      <!-- No Search / Folder Matches State -->
+      <div
+        class="ma-empty-state ma-no-matches"
+        v-if="entries.length > 0 && !hasVisibleEntries && !style.isEditing && initComplete"
+      >
+        <p class="ma-empty-desc">
+          <template v-if="searchText">
+            No matching accounts for "<strong>{{ searchText }}</strong>".
+          </template>
+          <template v-else>
+            No accounts match this filter.
+          </template>
+        </p>
+        <button
+          type="button"
+          class="ma-btn ma-btn-sm ma-btn-secondary"
+          v-on:click="clearSearchAndFilters()"
+        >
+          {{ i18n.show_all_entries || "Show all" }}
+        </button>
+      </div>
+
       <!-- Empty State -->
       <div class="no-entry ma-empty-state" v-if="entries.length === 0 && initComplete">
         <div class="ma-empty-badge">
@@ -135,6 +158,7 @@ import { mapState, mapGetters } from "vuex";
 import { OTPEntry } from "../../models/otp";
 import { EntryStorage } from "../../models/storage";
 import { getUsageStats } from "../../models/syncStorage";
+import { openSettingsPage } from "../../utils";
 
 import EntryComponent from "./EntryComponent.vue";
 import IconKey from "../../../svg/key-solid.svg";
@@ -176,6 +200,9 @@ export default Vue.extend({
         }
       }
       return Array.from(set).sort((a, b) => a.localeCompare(b));
+    },
+    hasVisibleEntries(): boolean {
+      return this.displayedEntries.some((entry) => this.isEntryVisible(entry));
     },
     hasRecentEntries(): boolean {
       const entries = this.entries;
@@ -235,8 +262,12 @@ export default Vue.extend({
       this.$store.commit("currentView/changeView", "AddMethodPage");
     },
     openAccountSync() {
-      this.$store.commit("style/showInfo");
-      this.$store.commit("currentView/changeView", "AccountPage");
+      const params = new URLSearchParams(document.location.search.substring(1));
+      const isSidePanel =
+        Boolean(params.get("sidepanel")) ||
+        document.body.classList.contains("is-sidepanel") ||
+        window.location.pathname.endsWith("/sidepanel.html");
+      openSettingsPage("account", { closePopup: !isSidePanel });
     },
     isMatchedEntry(entry: OTPEntry) {
       for (const hash of this.$store.getters["accounts/matchedEntries"]) {
@@ -259,6 +290,17 @@ export default Vue.extend({
     },
     clearFilter() {
       this.$store.dispatch("accounts/clearFilter");
+    },
+    clearSearchAndFilters() {
+      this.searchText = "";
+      this.selectedFolder = "ALL";
+      this.$store.dispatch("accounts/clearFilter");
+    },
+    copyFirstVisibleEntry() {
+      const first = document.querySelector(
+        ".entry[tabindex='0']"
+      ) as HTMLElement | null;
+      first?.click();
     },
     isEntryVisible(entry: OTPEntry) {
       return (

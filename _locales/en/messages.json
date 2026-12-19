@@ -339,6 +339,15 @@
   "autolock": {
     "message": "Auto-lock timeout"
   },
+  "autolock_enabled": {
+    "message": "Auto-lock vault"
+  },
+  "autolock_desc": {
+    "message": "Automatically lock your vault after a period of inactivity. Off by default."
+  },
+  "open_full_settings": {
+    "message": "Open Settings Webpage"
+  },
   "minutes": {
     "message": "min"
   },
@@ -416,6 +425,9 @@
   },
   "enable_context_menu": {
     "message": "Context Menu Shortcut"
+  },
+  "mask_codes": {
+    "message": "Hide codes until hovered"
   },
   "no_entires": {
     "message": "No accounts saved yet."

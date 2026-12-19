@@ -38,6 +38,7 @@
 <script lang="ts">
 import Vue from "vue";
 import { AdvisorInsight } from "../../models/advisor";
+import { openSettingsPage } from "../../utils";
 
 export default Vue.extend({
   props: {
@@ -45,7 +46,23 @@ export default Vue.extend({
   },
   methods: {
     openView(page: string) {
-      this.$store.commit("currentView/changeView", page);
+      if (document.getElementById("options")) {
+        this.$store.commit("currentView/changeView", page);
+        return;
+      }
+      const sectionMap: Record<string, string> = {
+        AccountPage: "account",
+        SetPasswordPage: "security",
+        PreferencesPage: "general",
+      };
+      const params = new URLSearchParams(document.location.search.substring(1));
+      const isSidePanel =
+        Boolean(params.get("sidepanel")) ||
+        document.body.classList.contains("is-sidepanel") ||
+        window.location.pathname.endsWith("/sidepanel.html");
+      openSettingsPage(sectionMap[page] || "general", {
+        closePopup: !isSidePanel,
+      });
     },
     dismiss(insight: AdvisorInsight) {
       this.$store.commit("advisor/dismissInsight", insight.id);

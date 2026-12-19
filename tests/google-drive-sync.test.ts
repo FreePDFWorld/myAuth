@@ -11,6 +11,7 @@ import {
 } from "../src/models/importers";
 import { OTPEntry, OTPType } from "../src/models/otp";
 import { buildRecoveryKitHtml } from "../src/models/recoveryKit";
+import { UserSettings } from "../src/models/settings";
 import { EntryStorage } from "../src/models/storage";
 import { SyncService } from "../src/models/sync";
 
@@ -635,4 +636,28 @@ test("Multi-authenticator importers (Aegis, 2FAS, Bitwarden, otpauth://) & Next-
   otpEntry.generate();
   assert.match(otpEntry.code, /^\d{6}$/);
   assert.match(otpEntry.nextCode, /^\d{6}$/);
+});
+
+test("Auto-lock vault defaults to OFF and persists toggle + timer in UserSettings", async () => {
+  const { chromeObj } = createChromeMock();
+  (globalThis as unknown as { chrome: unknown }).chrome = chromeObj;
+
+  await UserSettings.updateItems();
+  assert.equal(UserSettings.items.autolockEnabled, undefined);
+  assert.equal(UserSettings.items.autolockEnabled === true, false);
+
+  UserSettings.items.autolockEnabled = true;
+  UserSettings.items.autolock = 15;
+  await UserSettings.commitItems();
+
+  await UserSettings.updateItems();
+  assert.equal(UserSettings.items.autolockEnabled, true);
+  assert.equal(UserSettings.items.autolock, 15);
+
+  UserSettings.items.autolockEnabled = false;
+  await UserSettings.commitItems();
+
+  await UserSettings.updateItems();
+  assert.equal(UserSettings.items.autolockEnabled, false);
+  assert.equal(UserSettings.items.autolock, 15);
 });

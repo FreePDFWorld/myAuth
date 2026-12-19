@@ -13,6 +13,10 @@
         <option value="80">80%</option>
         <option value="67">67%</option>
       </a-select-input>
+      <a-toggle-input
+        :label="i18n.mask_codes || 'Hide codes until hovered'"
+        v-model="maskCodes"
+      />
     </div>
 
     <div class="ma-card-panel">
@@ -24,14 +28,23 @@
         @change="requireContextMenuPermission()"
         v-if="isSupported"
       />
-      <div class="control-group ma-control-row" v-show="!!defaultEncryption || isLoggedIn">
+      <a-toggle-input
+        :label="i18n.autolock_enabled || 'Auto-lock vault'"
+        v-model="autolockEnabled"
+        :disabled="Boolean(enforceAutolock)"
+      />
+      <div
+        class="control-group ma-control-row"
+        v-if="autolockEnabled || Boolean(enforceAutolock)"
+      >
         <label class="combo-label ma-control-label">{{ i18n.autolock }}</label>
         <div class="ma-inline-number">
           <input
             class="ma-number-input"
             type="number"
-            min="0"
-            v-model="autolock"
+            min="1"
+            max="1440"
+            v-model.number="autolock"
             :disabled="Boolean(enforceAutolock)"
           />
           <span class="ma-unit">{{ i18n.minutes }}</span>
@@ -40,6 +53,9 @@
     </div>
 
     <div class="ma-stack-sm">
+      <a-button variant="primary" @click="openFullSettings()">
+        {{ i18n.open_full_settings || "Open Settings Webpage" }}
+      </a-button>
       <a-button
         v-if="!firefoxBrowser && !isSidePanel"
         variant="secondary"
@@ -54,6 +70,7 @@
 <script lang="ts">
 import Vue from "vue";
 import { isFirefox, isSafari } from "../../browser";
+import { openSettingsPage } from "../../utils";
 
 export default Vue.extend({
   data() {
@@ -128,6 +145,14 @@ export default Vue.extend({
         this.$store.commit("menu/setEnableContextMenu", enableContextMenu);
       },
     },
+    maskCodes: {
+      get(): boolean {
+        return this.$store.state.menu.maskCodes;
+      },
+      set(maskCodes: boolean) {
+        this.$store.commit("menu/setMaskCodes", maskCodes);
+      },
+    },
     theme: {
       get(): string {
         return this.$store.state.menu.theme;
@@ -145,17 +170,33 @@ export default Vue.extend({
     enforceAutolock() {
       return this.$store.state.menu.enforceAutolock;
     },
+    autolockEnabled: {
+      get(): boolean {
+        if (Number(this.$store.state.menu.enforceAutolock) > 0) {
+          return true;
+        }
+        return Boolean(this.$store.state.menu.autolockEnabled);
+      },
+      set(enabled: boolean) {
+        this.$store.commit("menu/setAutolockEnabled", enabled);
+        chrome.runtime.sendMessage({ action: "resetAutolock" }, () => {
+          void chrome.runtime.lastError;
+        });
+      },
+    },
     autolock: {
       get(): number {
-        if (this.$store.state.menu.enforceAutolock) {
-          return this.$store.state.menu.enforceAutolock;
+        if (Number(this.$store.state.menu.enforceAutolock) > 0) {
+          return Number(this.$store.state.menu.enforceAutolock);
         }
         return this.$store.state.menu.autolock;
       },
       set(autolock: number) {
-        const sanitized = Math.max(0, Math.floor(Number(autolock) || 0));
+        const sanitized = Math.max(1, Math.floor(Number(autolock) || 30));
         this.$store.commit("menu/setAutolock", sanitized);
-        chrome.runtime.sendMessage({ action: "resetAutolock" });
+        chrome.runtime.sendMessage({ action: "resetAutolock" }, () => {
+          void chrome.runtime.lastError;
+        });
       },
     },
     isSupported: {
@@ -165,6 +206,9 @@ export default Vue.extend({
     },
   },
   methods: {
+    openFullSettings() {
+      openSettingsPage("general", { closePopup: !this.isSidePanel });
+    },
     openSidePanel() {
       const sidePanelApi = (
         chrome as unknown as {

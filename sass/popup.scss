@@ -197,6 +197,7 @@ svg {
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
+  scrollbar-gutter: stable;
   padding: 10px 12px 16px;
   background: var(--bg-canvas);
 
@@ -536,21 +537,44 @@ svg {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
+  min-height: 32px;
   padding-left: 42px;
+}
+
+.ma-entry-right-indicator {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 28px;
+  height: 28px;
+  flex-shrink: 0;
 }
 
 .ma-otp-code {
   font-family: "Roboto Mono", "Droid Sans Mono", "Consolas", ui-monospace, monospace;
   font-variant-numeric: tabular-nums;
   font-size: 24px;
+  line-height: 32px;
   font-weight: 600;
   letter-spacing: 0.04em;
   color: var(--accent-ink);
   user-select: text;
+  transition: filter 140ms ease;
 
   &.timeout:not(.hotp) {
     color: var(--danger);
   }
+
+  &.is-masked {
+    filter: blur(6px);
+  }
+}
+
+.ma-entry-card:hover .ma-otp-code.is-masked,
+.ma-entry-card:focus-visible .ma-otp-code.is-masked,
+.ma-entry-card.is-copied .ma-otp-code.is-masked {
+  filter: none;
 }
 
 .edit .ma-otp-code {
@@ -561,12 +585,14 @@ svg {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 3px 8px;
+  height: 26px;
+  padding: 0 9px;
   border-radius: 999px;
   background: var(--success-soft);
   color: var(--success);
   font-size: 11px;
   font-weight: 600;
+  white-space: nowrap;
 
   svg {
     width: 12px;
@@ -730,6 +756,7 @@ svg {
 .ma-drawer-body {
   flex: 1;
   overflow-y: auto;
+  scrollbar-gutter: stable;
   padding: 10px 14px 12px;
 }
 
@@ -929,6 +956,7 @@ svg {
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
+  scrollbar-gutter: stable;
   padding: 16px;
 }
 
@@ -1760,22 +1788,28 @@ body.is-sidepanel {
     background: var(--accent-soft);
     border-color: var(--accent);
     color: var(--accent-ink);
-    font-weight: 600;
+    box-shadow: inset 0 0 0 1px var(--accent);
   }
 }
 
 // Next Code Preview Badge
 .ma-next-code {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
   margin-left: auto;
-  margin-right: 6px;
-  padding: 3px 8px;
+  margin-right: 4px;
+  padding: 0 8px;
   border-radius: 999px;
   border: 1px solid var(--border-subtle);
   background: var(--bg-subtle);
   color: var(--accent-ink);
   font-family: "Droid Sans Mono", monospace;
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
+  line-height: 1;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
   transition: background-color 120ms ease, border-color 120ms ease;
 

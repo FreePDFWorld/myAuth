@@ -1,4 +1,4 @@
-import { EntryStorage } from "../models/storage";
+import { EntryStorage, ManagedStorage } from "../models/storage";
 import { InsightLevel, AdvisorInsight } from "../models/advisor";
 import { UserSettings } from "../models/settings";
 import { getAccountSession } from "../models/syncStorage";
@@ -34,11 +34,17 @@ const insightsData: AdvisorInsightInterface[] = [
     description: chrome.i18n.getMessage("advisor_insight_auto_lock_not_set"),
     validation: async () => {
       await UserSettings.updateItems();
+      const enforcedAutolock = Number(
+        await ManagedStorage.get("enforceAutolock", false)
+      );
+      if (enforcedAutolock > 0) {
+        return false;
+      }
       const hasEncryptedEntry = await EntryStorage.hasEncryptionKey();
       const account = await getAccountSession();
       return (
         (hasEncryptedEntry || Boolean(account)) &&
-        UserSettings.items.autolock === 0
+        UserSettings.items.autolockEnabled !== true
       );
     },
   },

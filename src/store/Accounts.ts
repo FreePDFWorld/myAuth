@@ -391,6 +391,7 @@ export class Accounts implements Module {
             });
             await state.dispatch("updateEntries");
             await state.dispatch("sync/refreshState", null, { root: true });
+            state.commit("currentView/changeView", "", { root: true });
             state.commit("style/hideInfo", true, { root: true });
             return;
           }
@@ -557,6 +558,7 @@ export class Accounts implements Module {
           }
 
           state.commit("setPassphraseState", { shouldShowPassphrase: false });
+          state.commit("currentView/changeView", "", { root: true });
           state.commit("style/hideInfo", true, { root: true });
         },
         changePassphrase: async (

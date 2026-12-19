@@ -357,3 +357,56 @@ export async function startTabQrCapture(options: {
 
   options.onSuccess();
 }
+
+export function openSettingsPage(
+  section?: string,
+  options?: { closePopup?: boolean }
+): void {
+  const cleanSection = section ? section.replace(/^#/, "") : "";
+  const baseUrl = chrome.runtime.getURL("view/options.html");
+  const targetUrl = cleanSection ? `${baseUrl}#${cleanSection}` : baseUrl;
+
+  const finish = () => {
+    if (options?.closePopup && typeof window !== "undefined") {
+      window.close();
+    }
+  };
+
+  if (chrome.tabs?.query) {
+    chrome.tabs.query({}, (tabs) => {
+      void chrome.runtime.lastError;
+      const existing = (tabs || []).find(
+        (t) =>
+          typeof t.url === "string" &&
+          t.url.startsWith(baseUrl) &&
+          t.id !== undefined
+      );
+      if (existing && existing.id !== undefined) {
+        chrome.tabs.update(
+          existing.id,
+          { active: true, url: targetUrl },
+          () => {
+            void chrome.runtime.lastError;
+            if (existing.windowId !== undefined && chrome.windows?.update) {
+              chrome.windows.update(existing.windowId, { focused: true }, () => {
+                void chrome.runtime.lastError;
+                finish();
+              });
+            } else {
+              finish();
+            }
+          }
+        );
+        return;
+      }
+      chrome.tabs.create({ url: targetUrl }, () => {
+        void chrome.runtime.lastError;
+        finish();
+      });
+    });
+    return;
+  }
+
+  chrome.tabs.create({ url: targetUrl });
+  finish();
+}

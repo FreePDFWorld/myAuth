@@ -32,10 +32,12 @@ interface VuexConstructor {
 interface MenuState {
   version: string;
   zoom: number;
+  autolockEnabled: boolean;
   autolock: number;
   useAutofill: boolean;
   smartFilter: boolean;
   enableContextMenu: boolean;
+  maskCodes: boolean;
   theme: string;
   exportDisabled: boolean;
   enforcePassword: boolean;

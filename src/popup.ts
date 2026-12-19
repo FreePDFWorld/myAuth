@@ -100,6 +100,31 @@ async function init() {
     });
   }
 
+  // Keep settings, sync, and vault state synchronized when edited from Settings webpage
+  if (chrome.storage?.onChanged) {
+    chrome.storage.onChanged.addListener((changes, areaName) => {
+      if (areaName !== "local") return;
+      if (changes.UserSettings) {
+        void (async () => {
+          await UserSettings.updateItems();
+          instance.$store.commit("menu/syncFromStorage", UserSettings.items);
+          instance.$store.commit("advisor/updateInsight");
+        })();
+      }
+      if (
+        changes.entries ||
+        changes.myauth_account_session ||
+        changes.myauth_sync_meta
+      ) {
+        void (async () => {
+          await instance.$store.dispatch("sync/refreshState");
+          await instance.$store.dispatch("accounts/updateEntries");
+          instance.$store.commit("advisor/updateInsight");
+        })();
+      }
+    });
+  }
+
   // Prompt for password if needed
   if (instance.$store.state.accounts.shouldShowPassphrase) {
     if (instance.$store.state.accounts.defaultEncryption) {
@@ -111,6 +136,11 @@ async function init() {
     }
   } else {
     instance.$store.commit("accounts/initComplete");
+    if (chrome.runtime?.sendMessage) {
+      chrome.runtime.sendMessage({ action: "resetAutolock" }, () => {
+        void chrome.runtime.lastError;
+      });
+    }
     if (instance.$store.state.sync.isLoggedIn && !instance.$store.state.sync.isLocked) {
       void instance.$store.dispatch("sync/autoSyncIfEnabled");
     }
