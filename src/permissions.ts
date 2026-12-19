@@ -9,10 +9,13 @@ import CommonComponents from "./components/common/index";
 // Other
 import { loadI18nMessages } from "./store/i18n";
 import { Permissions } from "./store/Permissions";
+import { UserSettings } from "./models/settings";
 
 async function init() {
+  await UserSettings.updateItems();
   // i18n
   Vue.prototype.i18n = await loadI18nMessages();
+  Vue.prototype.$theme = UserSettings.items.theme || "normal";
 
   // Load modules
   Vue.use(Vuex);

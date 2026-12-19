@@ -83,7 +83,10 @@
 </template>
 <script lang="ts">
 import Vue from "vue";
-import { commitParsedImport, getEntryDataFromOTPAuthPerLine } from "../../import";
+import {
+  commitParsedImport,
+  getEntryDataFromOTPAuthPerLine,
+} from "../../models/importService";
 import { Encryption } from "../../models/encryption";
 import { decodeQrFromImage } from "../../models/qrDecode";
 
@@ -114,6 +117,11 @@ export default Vue.extend({
       this.decodedEntries = {};
     },
     closeTab() {
+      if (document.getElementById("options")) {
+        this.reset();
+        this.$emit("done");
+        return;
+      }
       window.close();
     },
     async importQrFiles(files: FileList) {
@@ -164,10 +172,15 @@ export default Vue.extend({
       this.errorMsg = "";
       try {
         const res = await commitParsedImport({
-          encryption: this.$encryption as Encryption,
+          encryption: this.$encryption as Encryption | undefined,
           rawEntries: this.decodedEntries,
           skipDuplicates: this.skipDuplicates,
         });
+        if (this.$store) {
+          await this.$store.dispatch("sync/refreshState");
+          await this.$store.dispatch("accounts/updateEntries");
+          this.$store.commit("advisor/updateInsight");
+        }
         if (res.importedCount === 0 && res.duplicateCount > 0) {
           this.doneSummary = `All ${res.duplicateCount} QR account(s) were already in your vault.`;
         } else {

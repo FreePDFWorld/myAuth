@@ -225,7 +225,8 @@ export default Vue.extend({
           !this.$store.state.accounts.defaultEncryption &&
           !this.$store.state.sync.isLoggedIn
         ) {
-          page = "SetPasswordPage";
+          openSettingsPage("security", { closePopup: !this.isSidePanel() });
+          return;
         }
       }
       this.$store.commit("style/showInfo");
@@ -255,8 +256,7 @@ export default Vue.extend({
         !this.$store.state.accounts.defaultEncryption &&
         !this.$store.state.sync.isLoggedIn
       ) {
-        this.$store.commit("style/showInfo");
-        this.$store.commit("currentView/changeView", "SetPasswordPage");
+        openSettingsPage("security", { closePopup: !this.isSidePanel() });
         return;
       }
 

@@ -76,9 +76,13 @@
           {{ i18n.download_enc_backup }}
         </a-button>
 
-        <a-button-link variant="secondary" href="import.html">
+        <a-button
+          v-if="!isInOptionsPage"
+          variant="secondary"
+          @click="openImportPage()"
+        >
           {{ i18n.import_backup }}
-        </a-button-link>
+        </a-button>
       </div>
     </div>
   </div>
@@ -86,6 +90,7 @@
 <script lang="ts">
 import Vue from "vue";
 import { isSafari } from "../../browser";
+import { openSettingsPage } from "../../utils";
 
 export default Vue.extend({
   data: function () {
@@ -140,8 +145,19 @@ export default Vue.extend({
     isDataLinkSupported(): boolean {
       return !isSafari;
     },
+    isInOptionsPage(): boolean {
+      return typeof document !== "undefined" && document.getElementById("options") !== null;
+    },
   },
   methods: {
+    openImportPage() {
+      const params = new URLSearchParams(document.location.search.substring(1));
+      const isSidePanel =
+        Boolean(params.get("sidepanel")) ||
+        document.body.classList.contains("is-sidepanel") ||
+        window.location.pathname.endsWith("/sidepanel.html");
+      openSettingsPage("import-file", { closePopup: !isSidePanel });
+    },
     revokeExportUrls() {
       for (const url of [
         this.exportFile,

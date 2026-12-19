@@ -286,7 +286,7 @@ export async function startTabQrCapture(options: {
 
     if (targetTab.url?.startsWith("file:")) {
       if (await options.confirmLocalFile(options.localFileWarnMessage)) {
-        window.open("import.html?QrImport", "_blank");
+        openSettingsPage("import-qr");
         return false;
       }
     }

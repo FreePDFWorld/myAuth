@@ -1,5 +1,5 @@
 <template>
-  <div id="permissions" class="theme-normal ma-page">
+  <div id="permissions" class="ma-page" :class="`theme-${activeTheme}`">
     <header class="ma-page-header">
       <div class="ma-page-brand">
         <IconBrandMark class="ma-brand-logo" />
@@ -62,7 +62,10 @@ export default Vue.extend({
     },
   },
   data: function () {
+    const allowedThemes = new Set(["normal", "dark", "accessibility"]);
+    const rawTheme = String(this.$theme || "normal");
     return {
+      activeTheme: allowedThemes.has(rawTheme) ? rawTheme : "normal",
       showAllPermissions: false,
     };
   },

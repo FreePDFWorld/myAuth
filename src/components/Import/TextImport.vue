@@ -98,7 +98,10 @@
 <script lang="ts">
 import * as CryptoJS from "crypto-js";
 import Vue from "vue";
-import { commitParsedImport, decryptBackupData } from "../../import";
+import {
+  commitParsedImport,
+  decryptBackupData,
+} from "../../models/importService";
 import { Encryption } from "../../models/encryption";
 import { ImportAnalysis, parseAnyBackupContent } from "../../models/importers";
 
@@ -136,6 +139,11 @@ export default Vue.extend({
       this.doneSummary = "";
     },
     closeTab() {
+      if (document.getElementById("options")) {
+        this.reset();
+        this.$emit("done");
+        return;
+      }
       window.close();
     },
     async analyzeText(passphrase?: string) {
@@ -208,10 +216,15 @@ export default Vue.extend({
       this.errorMsg = "";
       try {
         const res = await commitParsedImport({
-          encryption: this.$encryption as Encryption,
+          encryption: this.$encryption as Encryption | undefined,
           rawEntries: this.analysis.exportData,
           skipDuplicates: this.skipDuplicates,
         });
+        if (this.$store) {
+          await this.$store.dispatch("sync/refreshState");
+          await this.$store.dispatch("accounts/updateEntries");
+          this.$store.commit("advisor/updateInsight");
+        }
         if (res.importedCount === 0 && res.duplicateCount > 0) {
           this.doneSummary = `All ${res.duplicateCount} account(s) matched existing entries and were skipped.`;
         } else {

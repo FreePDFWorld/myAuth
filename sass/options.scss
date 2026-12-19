@@ -1173,6 +1173,331 @@ body {
   }
 }
 
+// Embedded Import Controls inside Backup & Restore
+.ma-segmented-lg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+
+  input {
+    display: none;
+
+    &:checked + label {
+      background: var(--bg-surface);
+      color: var(--accent-ink);
+      box-shadow: var(--shadow-card);
+    }
+  }
+
+  label {
+    height: 36px;
+    padding: 0 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    text-align: center;
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
+
+    &:hover {
+      color: var(--text-primary);
+    }
+  }
+}
+
+.ma-import-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ma-import-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.ma-import-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ma-file-drop {
+  text-align: center;
+
+  input {
+    display: none;
+  }
+
+  .ma-file-label {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 32px 20px;
+    border-radius: 12px;
+    border: 2px dashed var(--border-strong);
+    background: var(--bg-canvas);
+    cursor: pointer;
+    transition: border-color 140ms ease, background-color 140ms ease;
+
+    &:hover,
+    &.is-dragover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+  }
+
+  .ma-file-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .ma-file-hint {
+    font-size: 12px;
+    color: var(--text-muted);
+    max-width: 44ch;
+  }
+}
+
+.import_code {
+  margin-bottom: 10px;
+
+  textarea {
+    width: 100%;
+    height: 170px;
+    padding: 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: "Roboto Mono", Consolas, monospace;
+    font-size: 12.5px;
+    outline: none;
+    resize: vertical;
+
+    &:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+  }
+}
+
+.import_file_passphrase {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ma-format-pill {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ma-import-alert {
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+
+  &.is-error {
+    background: var(--danger-soft);
+    color: var(--danger);
+  }
+
+  &.is-warning {
+    background: var(--warning-soft);
+    color: var(--warning);
+  }
+
+  &.is-success {
+    background: var(--success-soft);
+    color: var(--success);
+  }
+}
+
+.ma-preview-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ma-preview-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ma-preview-filename {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.ma-link-btn {
+  border: none;
+  background: transparent;
+  color: var(--accent-ink);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.ma-preview-stats {
+  display: flex;
+  gap: 10px;
+}
+
+.ma-stat-box {
+  flex: 1;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  strong {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  span {
+    font-size: 11.5px;
+    color: var(--text-muted);
+  }
+}
+
+.ma-preview-list {
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--bg-canvas);
+}
+
+.ma-preview-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  font-size: 13px;
+  border-bottom: 1px solid var(--border-subtle);
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.ma-preview-issuer {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.ma-preview-account {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.ma-preview-more {
+  padding: 8px 12px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  background: var(--bg-subtle);
+  text-align: center;
+}
+
+.ma-check-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.ma-import-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+// Inline Open Source Licenses inside About
+.ma-license-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 440px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.ma-license-item {
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: var(--bg-canvas);
+  padding: 10px 12px;
+
+  summary {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+    cursor: pointer;
+  }
+}
+
+.ma-license-text {
+  margin: 10px 0 0;
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-family: Consolas, "Roboto Mono", monospace;
+  font-size: 11.5px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-x: auto;
+}
+
 @media (max-width: 900px) {
   .ma-opt-header-inner {
     padding: 12px 18px;

@@ -11,6 +11,7 @@ declare module "vue/types/vue" {
     $encryption: EncryptionInterface;
     $vaultLocked: boolean;
     // In all
+    $theme?: string;
     i18n: { [key: string]: string };
   }
 }

@@ -283,9 +283,72 @@
         <section v-show="activeSection === 'backup'" class="ma-opt-section">
           <div class="ma-opt-section-head">
             <h2>Backup &amp; Restore</h2>
-            <p>Export encrypted or plain backups, universal OTP URIs, or import from other authenticators.</p>
+            <p>Export encrypted or plain backups, universal OTP URIs, or import accounts from other authenticators.</p>
           </div>
-          <BackupPage />
+
+          <div class="ma-opt-grid-2">
+            <BackupPage @select-import="selectImportTab($event)" />
+
+            <div class="ma-opt-card" id="ma-import-card">
+              <div class="ma-opt-card-header">
+                <h3>{{ i18n.import_backup || "Import Backup" }}</h3>
+                <span class="ma-opt-chip is-on" v-if="!isVaultLocked">Local Only</span>
+              </div>
+              <p class="ma-helper-text">
+                {{ i18n.otp_backup_inform || "Import otpauth:// URLs, QR images, or JSON backups from compatible authenticators." }}
+              </p>
+
+              <div v-if="isVaultLocked" class="ma-stack-sm">
+                <div class="ma-alert ma-alert-warning">
+                  {{ i18n.import_error_password || "Unlock myAuth before importing backups." }}
+                </div>
+                <a-button
+                  variant="primary"
+                  type="small"
+                  @click="selectSection('security')"
+                >
+                  Unlock Vault
+                </a-button>
+              </div>
+
+              <template v-else>
+                <div class="ma-import-badges">
+                  <span class="ma-import-badge">Aegis</span>
+                  <span class="ma-import-badge">2FAS</span>
+                  <span class="ma-import-badge">Google Auth QR</span>
+                  <span class="ma-import-badge">andOTP / Stratum</span>
+                  <span class="ma-import-badge">Bitwarden</span>
+                  <span class="ma-import-badge">CSV &amp; otpauth://</span>
+                </div>
+
+                <div class="ma-segmented-lg" role="tablist" aria-label="Import method">
+                  <input
+                    type="radio"
+                    id="opt_import_file_radio"
+                    value="FileImport"
+                    v-model="importTab"
+                  />
+                  <label for="opt_import_file_radio">{{ i18n.import_backup_file || "Backup File" }}</label>
+                  <input
+                    type="radio"
+                    id="opt_import_qr_radio"
+                    value="QrImport"
+                    v-model="importTab"
+                  />
+                  <label for="opt_import_qr_radio">{{ i18n.import_backup_qr || "QR Images" }}</label>
+                  <input
+                    type="radio"
+                    id="opt_import_code_radio"
+                    value="TextImport"
+                    v-model="importTab"
+                  />
+                  <label for="opt_import_code_radio">{{ i18n.import_backup_code || "Text / URLs" }}</label>
+                </div>
+
+                <component :is="importTab" @done="handleImportDone()" />
+              </template>
+            </div>
+          </div>
         </section>
 
         <!-- 5. Security Advisor -->
@@ -379,14 +442,43 @@
               >
                 {{ i18n.feedback || "Support & Feedback" }}
               </a>
-              <a
+              <button
+                type="button"
                 class="ma-btn ma-btn-secondary"
-                href="licenses.html"
-                target="_blank"
-                rel="noopener"
+                @click="toggleLicenses()"
               >
-                {{ i18n.about || "Licenses" }}
-              </a>
+                {{ showLicenses ? "Hide Licenses" : (i18n.about || "Licenses & About") }}
+              </button>
+            </div>
+          </div>
+
+          <div v-if="showLicenses" class="ma-opt-card ma-license-panel">
+            <div class="ma-opt-card-header">
+              <h3>Open Source Licenses &amp; Attributions</h3>
+              <button
+                type="button"
+                class="ma-link-btn"
+                @click="showLicenses = false"
+              >
+                Close
+              </button>
+            </div>
+            <p class="ma-helper-text">
+              <strong>myAuth Authenticator</strong> is licensed under the MIT License (Copyright &copy; 2026 myAuth Contributors; Copyright &copy; 2017-2025 Authenticator Extension). Droid Sans Mono &mdash; Apache License 2.0.
+            </p>
+            <div v-if="licensesLoading" class="ma-helper-text">Loading licenses...</div>
+            <div v-else-if="licenseEntries.length > 0" class="ma-license-list">
+              <details
+                v-for="(entry, idx) in licenseEntries"
+                :key="idx"
+                class="ma-license-item"
+              >
+                <summary>{{ entry.name }}</summary>
+                <pre class="ma-license-text">{{ entry.text }}</pre>
+              </details>
+            </div>
+            <div v-else class="ma-helper-text">
+              Full license notices are included in the extension package under MIT / Apache 2.0 licenses.
             </div>
           </div>
 
@@ -451,6 +543,9 @@ import BackupPage from "./Popup/BackupPage.vue";
 import EnterPasswordPage from "./Popup/EnterPasswordPage.vue";
 import NotificationHandler from "./Popup/NotificationHandler.vue";
 import SetPasswordPage from "./Popup/SetPasswordPage.vue";
+import FileImport from "./Import/FileImport.vue";
+import QrImport from "./Import/QrImport.vue";
+import TextImport from "./Import/TextImport.vue";
 
 import IconBrandMark from "../../svg/brand-mark.svg";
 import IconClipboardCheck from "../../svg/clipboard-check.svg";
@@ -472,6 +567,8 @@ type SectionId =
   | "permissions"
   | "about";
 
+type ImportTabId = "FileImport" | "QrImport" | "TextImport";
+
 const VALID_SECTIONS = new Set<SectionId>([
   "general",
   "account",
@@ -482,9 +579,31 @@ const VALID_SECTIONS = new Set<SectionId>([
   "about",
 ]);
 
-function readSectionFromHash(): SectionId {
-  const raw = window.location.hash.replace(/^#/, "").toLowerCase() as SectionId;
-  return VALID_SECTIONS.has(raw) ? raw : "general";
+function readRouteFromHash(): {
+  section: SectionId;
+  importTab: ImportTabId;
+  showLicenses: boolean;
+} {
+  const raw = window.location.hash.replace(/^#/, "").toLowerCase();
+  if (raw === "import-qr") {
+    return { section: "backup", importTab: "QrImport", showLicenses: false };
+  }
+  if (raw === "import-text") {
+    return { section: "backup", importTab: "TextImport", showLicenses: false };
+  }
+  if (raw === "import" || raw === "import-file") {
+    return { section: "backup", importTab: "FileImport", showLicenses: false };
+  }
+  if (raw === "licenses") {
+    return { section: "about", importTab: "FileImport", showLicenses: true };
+  }
+  return {
+    section: VALID_SECTIONS.has(raw as SectionId)
+      ? (raw as SectionId)
+      : "general",
+    importTab: "FileImport",
+    showLicenses: false,
+  };
 }
 
 export default Vue.extend({
@@ -495,6 +614,9 @@ export default Vue.extend({
     EnterPasswordPage,
     NotificationHandler,
     SetPasswordPage,
+    FileImport,
+    QrImport,
+    TextImport,
     IconBrandMark,
     IconClipboardCheck,
     IconCloudCheck,
@@ -507,8 +629,13 @@ export default Vue.extend({
     IconSync,
   },
   data() {
+    const initial = readRouteFromHash();
     return {
-      activeSection: readSectionFromHash(),
+      activeSection: initial.section,
+      importTab: initial.importTab,
+      showLicenses: initial.showLicenses,
+      licensesLoading: false,
+      licenseEntries: [] as Array<{ name: string; text: string }>,
       autolockPresets: [5, 15, 30, 60],
       showAllPermissions: false,
       deleteConfirm: false,
@@ -518,6 +645,9 @@ export default Vue.extend({
   },
   mounted() {
     window.addEventListener("hashchange", this.handleHashChange);
+    if (this.showLicenses) {
+      void this.loadLicenses();
+    }
   },
   beforeDestroy() {
     window.removeEventListener("hashchange", this.handleHashChange);
@@ -723,12 +853,60 @@ export default Vue.extend({
   },
   methods: {
     handleHashChange() {
-      this.activeSection = readSectionFromHash();
+      const route = readRouteFromHash();
+      this.activeSection = route.section;
+      if (route.section === "backup") {
+        this.importTab = route.importTab;
+      }
+      if (route.showLicenses) {
+        this.showLicenses = true;
+        void this.loadLicenses();
+      }
     },
     selectSection(id: SectionId) {
       this.activeSection = id;
       if (window.location.hash !== `#${id}`) {
         history.replaceState(null, "", `#${id}`);
+      }
+    },
+    selectImportTab(tab: ImportTabId) {
+      this.activeSection = "backup";
+      this.importTab = tab;
+    },
+    handleImportDone() {
+      this.$store.dispatch("notification/ephermalMessage", "Accounts updated");
+    },
+    toggleLicenses() {
+      this.showLicenses = !this.showLicenses;
+      if (this.showLicenses) {
+        void this.loadLicenses();
+      }
+    },
+    async loadLicenses() {
+      if (this.licenseEntries.length > 0 || this.licensesLoading) {
+        return;
+      }
+      this.licensesLoading = true;
+      try {
+        const res = await fetch(chrome.runtime.getURL("view/licenses.html"));
+        if (!res.ok) return;
+        const html = await res.text();
+        const doc = new DOMParser().parseFromString(html, "text/html");
+        const headings = Array.from(doc.querySelectorAll(".licenses h3"));
+        const parsed: Array<{ name: string; text: string }> = [];
+        for (const h3 of headings) {
+          const next = h3.nextElementSibling;
+          const name = (h3.textContent || "").trim();
+          const text = (next?.textContent || "").trim();
+          if (name && text) {
+            parsed.push({ name, text });
+          }
+        }
+        this.licenseEntries = parsed;
+      } catch {
+        // Fallback notice remains visible
+      } finally {
+        this.licensesLoading = false;
       }
     },
     lockVault() {

@@ -56,13 +56,11 @@
           <span class="ma-menu-text">{{ i18n.security }}</span>
           <IconChevronRight class="ma-chevron" />
         </p>
-        <a href="permissions.html" target="_blank" class="ma-menu-link">
-          <p v-bind:title="i18n.permissions">
-            <span class="ma-menu-icon"><IconClipboardCheck /></span>
-            <span class="ma-menu-text">{{ i18n.permissions }}</span>
-            <IconChevronRight class="ma-chevron" />
-          </p>
-        </a>
+        <p v-bind:title="i18n.permissions" v-on:click="openSettingsSection('permissions')">
+          <span class="ma-menu-icon"><IconClipboardCheck /></span>
+          <span class="ma-menu-text">{{ i18n.permissions }}</span>
+          <IconChevronRight class="ma-chevron" />
+        </p>
       </div>
 
       <div class="ma-menu-section-label">Data &amp; Preferences</div>
@@ -91,13 +89,11 @@
           <span class="ma-menu-text">{{ i18n.feedback }}</span>
           <IconChevronRight class="ma-chevron" />
         </p>
-        <a href="licenses.html" target="_blank" class="ma-menu-link">
-          <p v-bind:title="i18n.about">
-            <span class="ma-menu-icon"><IconInfo /></span>
-            <span class="ma-menu-text">{{ i18n.about }}</span>
-            <IconChevronRight class="ma-chevron" />
-          </p>
-        </a>
+        <p v-bind:title="i18n.about" v-on:click="openSettingsSection('licenses')">
+          <span class="ma-menu-icon"><IconInfo /></span>
+          <span class="ma-menu-text">{{ i18n.about }}</span>
+          <IconChevronRight class="ma-chevron" />
+        </p>
       </div>
 
       <div id="version">Version {{ version }}</div>
@@ -121,6 +117,7 @@ import IconUser from "../../../svg/user.svg";
 import IconChevronRight from "../../../svg/chevron-right.svg";
 import { isSafari } from "../../browser";
 import { UserSettings } from "../../models/settings";
+import { openSettingsPage } from "../../utils";
 
 export default Vue.extend({
   data() {
@@ -176,7 +173,26 @@ export default Vue.extend({
 
       chrome.tabs.create({ url });
     },
+    openSettingsSection(section: string) {
+      const params = new URLSearchParams(document.location.search.substring(1));
+      const isSidePanel =
+        Boolean(params.get("sidepanel")) ||
+        document.body.classList.contains("is-sidepanel") ||
+        window.location.pathname.endsWith("/sidepanel.html");
+      openSettingsPage(section, { closePopup: !isSidePanel });
+    },
     showInfo(tab: string) {
+      const sectionMap: Record<string, string> = {
+        AccountPage: "account",
+        AdvisorPage: "advisor",
+        SetPasswordPage: "security",
+        BackupPage: "backup",
+        PreferencesPage: "general",
+      };
+      if (sectionMap[tab]) {
+        this.openSettingsSection(sectionMap[tab]);
+        return;
+      }
       if (
         (this.$store.getters["accounts/currentlyEncrypted"] ||
           this.$store.state.sync?.isLocked) &&

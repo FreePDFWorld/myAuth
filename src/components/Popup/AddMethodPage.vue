@@ -22,28 +22,28 @@
       <IconChevronRight class="ma-chevron" />
     </button>
 
-    <a href="import.html?QrImport" target="_blank" class="ma-action-tile">
+    <button type="button" class="ma-action-tile" @click="openImport('import-qr')">
       <span class="ma-tile-icon"><IconQr /></span>
       <span class="ma-tile-copy">
         <strong>{{ i18n.import_qr_images }}</strong>
         <small>Upload one or more QR code image files</small>
       </span>
       <IconChevronRight class="ma-chevron" />
-    </a>
+    </button>
 
-    <a href="import.html?TextImport" target="_blank" class="ma-action-tile">
+    <button type="button" class="ma-action-tile" @click="openImport('import-text')">
       <span class="ma-tile-icon"><IconCode /></span>
       <span class="ma-tile-copy">
         <strong>{{ i18n.import_otp_urls }}</strong>
         <small>Paste otpauth:// URIs or Google Authenticator exports</small>
       </span>
       <IconChevronRight class="ma-chevron" />
-    </a>
+    </button>
   </div>
 </template>
 <script lang="ts">
 import Vue from "vue";
-import { startTabQrCapture } from "../../utils";
+import { openSettingsPage, startTabQrCapture } from "../../utils";
 import IconScan from "../../../svg/scan.svg";
 import IconPencil from "../../../svg/pencil.svg";
 import IconQr from "../../../svg/qrcode.svg";
@@ -59,6 +59,21 @@ export default Vue.extend({
     IconChevronRight,
   },
   methods: {
+    openImport(section: string) {
+      if (
+        this.$store.getters["accounts/currentlyEncrypted"] ||
+        this.$store.state.sync?.isLocked
+      ) {
+        this.$store.commit("notification/alert", this.i18n.phrase_incorrect);
+        return;
+      }
+      const params = new URLSearchParams(document.location.search.substring(1));
+      const isSidePanel =
+        Boolean(params.get("sidepanel")) ||
+        document.body.classList.contains("is-sidepanel") ||
+        window.location.pathname.endsWith("/sidepanel.html");
+      openSettingsPage(section, { closePopup: !isSidePanel });
+    },
     showInfo(page: string) {
       if (
         this.$store.getters["accounts/currentlyEncrypted"] ||

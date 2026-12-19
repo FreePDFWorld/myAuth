@@ -1,5 +1,5 @@
 <template>
-  <div id="import" class="theme-normal ma-page">
+  <div id="import" class="ma-page" :class="`theme-${activeTheme}`">
     <header class="ma-page-header">
       <div class="ma-page-brand">
         <IconBrandMark class="ma-brand-logo" />
@@ -69,8 +69,12 @@ export default Vue.extend({
     const importType = ["FileImport", "QrImport", "TextImport"].includes(query)
       ? query
       : "FileImport";
+    const allowedThemes = new Set(["normal", "dark", "accessibility"]);
+    const rawTheme = String(this.$theme || "normal");
+    const activeTheme = allowedThemes.has(rawTheme) ? rawTheme : "normal";
     return {
       importType,
+      activeTheme,
       shouldShowPassphrase:
         Boolean(this.$vaultLocked) || shouldShowPassphrase(this.$entries),
     };
